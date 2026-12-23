@@ -228,12 +228,12 @@ body.fullscreen-game .gear-icon{display:none}
 <div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div><button id="globalChatButton" onclick="openChat()">💬 چت جمعی</button>
 
 <!-- PLAYER NAME -->
-<div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1>رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
+<div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1>🫪 رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
 
 <!-- MAIN MENU -->
 <div class="screen" id="mainMenu">
   <div class="card" style="text-align:center;">
-    <h1>رازی به بازی</h1>
+    <h1>🫪 رازی به بازی</h1>
     <p style="color:#889; margin:8px 0 18px; font-size:0.9rem;">بازی نوستالژی با قابلیت‌های ویژه</p>
     <button class="primary" onclick="goScreen('singleSetup')">🎮 تک‌نفره</button>
     <div style="height:8px;"></div>
@@ -1916,6 +1916,6 @@ try{
   if(savedName){state.myName=savedName.slice(0,24);document.getElementById('playerNameInput').value=state.myName;goScreen('gameLibrary');ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));}
 }catch(e){}
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.13</div>
+<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.14</div>
 </body>
 </html>
