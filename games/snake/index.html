@@ -218,6 +218,7 @@ body.fullscreen-game #gameScreen > .danger {
   margin-top: 4px;
 }
 body.fullscreen-game .gear-icon { display: none; }
+body.fullscreen-game #manualRefreshButton { display:none !important; }
  
 .game-soon,.game-building{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:13px 15px;border-radius:18px;font-weight:bold}\n.game-soon{background:#282b36;color:#858995;opacity:.78}\n.game-building{background:#3a171b;color:#ffe8e8;border:1px solid #d94b55;animation:buildingPulse 1.6s ease-in-out infinite}\n.game-building span{font-size:.72rem;background:#b52f3c;color:#fff;border-radius:20px;padding:5px 9px}\n@keyframes buildingPulse{0%,100%{box-shadow:0 0 0 0 #e0445540}50%{box-shadow:0 0 0 5px #e0445518}}\n.game-ready{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;padding:13px 15px;border:1px solid #65b98b;border-radius:18px;background:#183c30;color:#f4fff8;font-weight:bold;font-family:inherit;font-size:1rem;text-align:right;cursor:pointer}\n.game-ready span{font-size:.72rem;background:#286347;color:#d7ffe6;border-radius:20px;padding:5px 9px}
 .game-soon span{font-size:.72rem;background:#444956;color:#c3c6ce;border-radius:20px;padding:5px 9px}
@@ -2365,6 +2366,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div class="footer">مازی | مار · v0.0.23</div>
+<div class="footer">نسخه بازی مار · v0.0.24</div>
 </body>
 </html>
