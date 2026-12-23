@@ -1721,8 +1721,8 @@ function drawGame() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const cameraHead=state.snake[0]||{x:Math.floor(g/2),y:Math.floor(g/2)};
   const worldPixels=g*cs;
-  const cameraX=Math.min(0,Math.max(canvas.width-worldPixels,canvas.width/2-(cameraHead.x+.5)*cs));
-  const cameraY=Math.min(0,Math.max(canvas.height-worldPixels,canvas.height/2-(cameraHead.y+.5)*cs));
+  const cameraX=worldPixels<=canvas.width?(canvas.width-worldPixels)/2:Math.max(canvas.width-worldPixels,Math.min(0,canvas.width/2-(cameraHead.x+.5)*cs));
+  const cameraY=worldPixels<=canvas.height?(canvas.height-worldPixels)/2:Math.max(canvas.height-worldPixels,Math.min(0,canvas.height/2-(cameraHead.y+.5)*cs));
   ctx.save();ctx.translate(cameraX,cameraY);
   for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) {
     ctx.fillStyle = (i + j) % 2 === 0 ? state.settings.mapDark : state.settings.mapLight;
