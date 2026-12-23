@@ -226,12 +226,12 @@ body.fullscreen-game .gear-icon { display: none; }
 #gameExitTop{padding:5px 10px;font-size:.75rem;border-radius:14px}
 body.fullscreen-game{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
 body.fullscreen-game #gameScreen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;gap:0;padding:0;display:flex;align-items:stretch;overflow:hidden}
-body.fullscreen-game .game-header{position:absolute;z-index:5;top:3px;left:4px;right:4px;height:42px;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:3px 6px;background:#101722ef;border:1px solid #ffd966;border-radius:13px}
+body.fullscreen-game .game-header{position:absolute;z-index:5;top:max(6px,env(safe-area-inset-top));left:8px;right:8px;height:40px;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:3px 7px;background:#101722f5;border:1px solid #ffd966;border-radius:13px;overflow:hidden}
 body.fullscreen-game #scoresContainer{flex:1;min-width:0;overflow:hidden;flex-wrap:nowrap!important}
-body.fullscreen-game #gameCanvas{position:absolute;left:4px;top:49px;width:calc(100vw - 8px)!important;height:calc(100dvh - 151px)!important;max-width:none;border-radius:8px;box-shadow:0 0 0 1px #ffcc55;touch-action:none!important}
-body.fullscreen-game #powerHud{position:absolute;z-index:6;left:0;right:0;bottom:48px;width:100%;margin:0!important;min-height:44px;background:#101722dd}
+body.fullscreen-game #gameCanvas{position:absolute;left:8px;top:52px;width:calc(100vw - 16px)!important;height:calc(100dvh - 160px)!important;max-width:none;max-height:none;border-radius:12px;box-shadow:0 0 0 1px #ffcc55;touch-action:none!important}
+body.fullscreen-game #powerHud{position:absolute;z-index:6;left:8px;right:8px;bottom:50px;width:auto;margin:0!important;min-height:44px;background:#101722f2;border:1px solid #ffffff20;border-radius:12px}
 body.fullscreen-game #powerUseBtn{width:44px!important;height:44px!important}
-body.fullscreen-game #emoteBar{position:absolute;z-index:6;left:0;right:0;bottom:3px;margin:0!important;gap:4px}
+body.fullscreen-game #emoteBar{position:absolute;z-index:6;left:8px;right:8px;bottom:max(5px,env(safe-area-inset-bottom));margin:0!important;gap:4px;justify-content:center;overflow-x:auto}
 body.fullscreen-game #emoteBar button{padding:5px 8px;font-size:1rem}
 body.fullscreen-game #gameScreen>.danger{display:none}
 body.fullscreen-game .gear-icon{display:none}
@@ -1317,18 +1317,17 @@ async function joinRoom(roomCode){
 function updateCanvasSize() {
   const canvas=state.canvas,dpr=Math.min(window.devicePixelRatio||1,2);
   const vw=window.innerWidth,vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
-  let base;
+  let cssW,cssH;
   if(state.settings.displayMode==='fullscreen'){
     document.body.classList.add('fullscreen-game');
-    const cssW=Math.max(260,vw-8),cssH=Math.max(260,vh-151);
-    base=Math.max(cssW,cssH);canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
+    cssW=Math.max(220,vw-16);cssH=Math.max(180,vh-160);
   }else{
     document.body.classList.remove('fullscreen-game');
-    base=Math.max(240,Math.min(vw-30,vh-260,400));
-    canvas.style.width=base+'px';canvas.style.height=base+'px';
+    const base=Math.max(240,Math.min(vw-30,vh-260,400));cssW=base;cssH=base;
   }
-  canvas.width=Math.floor(base*dpr);canvas.height=Math.floor(base*dpr);
-  state.cellSize=canvas.width/state.settings.gridSize;
+  canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
+  canvas.width=Math.floor(cssW*dpr);canvas.height=Math.floor(cssH*dpr);
+  state.cellSize=Math.min(canvas.width,canvas.height)/20;
 }
 
 // ============ GAME LOGIC ============
@@ -1715,11 +1714,16 @@ function updateScoresUI() {
 // ============ RENDER ============
 function drawGame() {
   const ctx = state.ctx, canvas = state.canvas;
-  const g = state.settings.gridSize, cs = canvas.width / g;
+  const g = state.settings.gridSize, cs = Math.min(canvas.width,canvas.height)/20;
   state.cellSize = cs;
-
+  ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle = state.settings.mapDark;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const cameraHead=state.snake[0]||{x:Math.floor(g/2),y:Math.floor(g/2)};
+  const worldPixels=g*cs;
+  const cameraX=Math.min(0,Math.max(canvas.width-worldPixels,canvas.width/2-(cameraHead.x+.5)*cs));
+  const cameraY=Math.min(0,Math.max(canvas.height-worldPixels,canvas.height/2-(cameraHead.y+.5)*cs));
+  ctx.save();ctx.translate(cameraX,cameraY);
   for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) {
     ctx.fillStyle = (i + j) % 2 === 0 ? state.settings.mapDark : state.settings.mapLight;
     ctx.fillRect(i * cs, j * cs, cs - 0.5, cs - 0.5);
@@ -1778,6 +1782,7 @@ function drawGame() {
 
   state.remotePlayers.forEach(p=>{if(p.active&&!p.invisible&&p.snake?.length){const sn=state.gameMode==='multi'?getInterpolatedRemoteSnake(p):p.snake;drawSnake(sn,p.color,p.direction||'LEFT',false);drawHeadEmote(sn,p.emote,p.emoteUntil);}});
   if(state.snake.length>0){drawSnake(state.snake,state.myColor,state.direction,true);drawHeadEmote(state.snake,state.emote,state.emoteUntil);}
+  ctx.restore();
   const now=Date.now();
   if(state.iceRocket&&now-state.iceRocket.start<850){
     const t=Math.min(1,(now-state.iceRocket.start)/850),x=canvas.width*(.08+.42*t),y=canvas.height*(.12+.38*t);
@@ -2361,6 +2366,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.18</div>
+<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.19</div>
 </body>
 </html>
