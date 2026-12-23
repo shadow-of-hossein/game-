@@ -2284,6 +2284,7 @@ async function initGlobalRefresh(){
   }catch(e){console.warn('سامانهٔ رفرش سراسری فعال نشد:',e);}
 }
 initGlobalRefresh();
+ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
 <div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.15</div>
