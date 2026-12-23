@@ -125,6 +125,16 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   box-shadow: 0 4px 12px rgba(0,0,0,0.6);
 }
 .gear-icon:active { transform: scale(0.9) rotate(45deg); }
+#manualRefreshButton,#adminRefreshButton{position:fixed;right:12px;top:12px;z-index:75;border:1px solid #ffcf65;border-radius:22px;padding:9px 13px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;font-family:inherit}
+#adminRefreshButton{top:58px;background:#283344;color:#ffe4a3;border-color:#a88b4c}
+#refreshAdminModal{position:fixed;inset:0;z-index:100000;background:#000d;display:none;align-items:center;justify-content:center;padding:16px}
+#refreshAdminModal.active{display:flex}
+#refreshAdminCard{width:min(420px,100%);background:#101d29;border:2px solid #ffd966;border-radius:24px;padding:20px;box-shadow:0 18px 50px #000}
+#refreshAdminCard h3{color:#ffdc83;text-align:center;margin:4px 0 14px}
+#refreshAdminCard .refresh-actions{display:flex;gap:8px;margin-top:12px}
+#refreshAdminCard .refresh-actions button{flex:1}
+#refreshAdminStatus{font-size:.82rem;min-height:22px;text-align:center;color:#ffd27a;margin-top:10px}
+#refreshPendingNotice{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:80;background:#4b3514;color:#fff0c2;border:1px solid #e8b64e;border-radius:20px;padding:8px 14px;font-size:.8rem;display:none;max-width:92vw;text-align:center}
 #globalChatButton{position:fixed;right:12px;bottom:12px;z-index:60;border:1px solid #ffcf65;border-radius:24px;padding:11px 16px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;cursor:pointer}
 #globalChatButton:active{transform:scale(.96)}
 .feature-item {
@@ -229,6 +239,28 @@ body.fullscreen-game .gear-icon{display:none}
 </head>
 <body>
 
+<button id="manualRefreshButton" onclick="manualFullRefresh()">↻ رفرش</button>
+<button id="adminRefreshButton" onclick="openRefreshAdmin()">📌 PIN</button>
+<div id="refreshPendingNotice">⏳ رفرش سراسری در انتظار پایان بازی‌های فعال است.</div>
+<div id="refreshAdminModal">
+  <div id="refreshAdminCard">
+    <h3>📌 مدیریت رفرش مازی</h3>
+    <div id="refreshPinStage">
+      <p style="color:#cbd5df;text-align:center;font-size:.85rem">برای ورود، رمز مدیریت را وارد کن.</p>
+      <input id="refreshAdminPin" type="password" placeholder="رمز PIN" autocomplete="off">
+      <button class="primary" style="margin-top:8px" onclick="verifyRefreshAdmin()">ورود</button>
+    </div>
+    <div id="refreshSettingsStage" class="hidden">
+      <p style="color:#cbd5df;font-size:.84rem;text-align:center">فاصلهٔ رفرش خودکار برای همهٔ کاربران (دقیقه)</p>
+      <input id="refreshEveryMinutes" type="number" min="1" max="10080" step="1" value="60">
+      <div id="refreshCurrentSchedule" style="font-size:.8rem;color:#b9c8d6;text-align:center;margin:8px 0">وضعیت زمان‌بندی در حال دریافت...</div>
+      <button class="primary" onclick="saveGlobalRefresh()">فعال‌سازی زمان‌بندی</button>
+      <button class="secondary" onclick="cancelGlobalRefresh()" style="width:100%;margin-top:8px">لغو زمان‌بندی</button>
+    </div>
+    <div id="refreshAdminStatus"></div>
+    <div class="refresh-actions"><button class="secondary" onclick="closeRefreshAdmin()">بستن</button></div>
+  </div>
+</div>
 <div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div><button id="globalChatButton" onclick="openChat()">💬 چت جمعی</button>
 
 <!-- PLAYER NAME -->
@@ -601,6 +633,7 @@ function goScreen(name) {
   const el = document.getElementById(name);
   if (el) el.classList.add('active');
   state.screen = name;
+  if (typeof maintenanceTrack === 'function') { maintenanceTrack(); maintenanceCheck(); }
   const chatButton=document.getElementById('globalChatButton');
   if(chatButton)chatButton.style.display=name==='nameSetup'?'none':'';
   if (name !== 'gameScreen') {
@@ -1575,6 +1608,7 @@ function handleRemoteGameOver() {
   if (state.gameEnded) return;
   state.gameEnded = true;
   state.gameActive = false;
+  if (typeof maintenanceTrack === 'function') { maintenanceTrack(); maintenanceCheck(); }
   if (state.gameLoop) { clearTimeout(state.gameLoop); state.gameLoop = null; }
   if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
   setTimeout(() => showResult(), 800);
@@ -1927,7 +1961,7 @@ async function openChessGame(){
   frame.style.cssText='width:100%;height:100%;border:0;display:block;background:#101820;';
   chessOverlay.appendChild(frame);
   document.body.appendChild(chessOverlay);
-  const close=()=>{if(chessOverlay){chessOverlay.remove();chessOverlay=null;}};
+  const close=()=>{if(chessOverlay){chessOverlay.remove();chessOverlay=null;}maintenanceSetChessActive(false);};
   window.addEventListener('message',function onChessMessage(e){
     if(e.data==='mazzy-back'){close();window.removeEventListener('message',onChessMessage);}
   });
@@ -1944,6 +1978,145 @@ try{
   const savedName=localStorage.getItem('snakePlayerName');
   if(savedName){state.myName=savedName.slice(0,24);document.getElementById('playerNameInput').value=state.myName;goScreen('gameLibrary');ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));}
 }catch(e){}
+
+/* ===== GLOBAL REFRESH CONTROL ===== */
+let maintenanceChannel=null, maintenanceSchedule=null, maintenancePoll=null;
+let maintenanceBusy=false, maintenanceChessActive=false;
+const maintenanceClientId='site-'+(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));
+function maintenanceIsPlaying(){
+  return !!(maintenanceChessActive || (typeof state!=='undefined' && state.screen==='gameScreen' && !state.gameEnded));
+}
+async function maintenanceTrack(){
+  if(!maintenanceChannel)return;
+  try{await maintenanceChannel.track({id:maintenanceClientId,active:maintenanceIsPlaying(),updatedAt:Date.now()});}catch(e){console.warn('Maintenance presence:',e);}
+}
+function maintenanceSetChessActive(active){
+  maintenanceChessActive=!!active;
+  maintenanceTrack();
+  maintenanceCheck();
+}
+function maintenanceShowStatus(){
+  const box=document.getElementById('refreshCurrentSchedule');
+  if(!box)return;
+  if(!maintenanceSchedule?.refresh_at){
+    box.textContent='زمان‌بندی خودکار غیرفعال است.';
+    return;
+  }
+  const when=new Date(maintenanceSchedule.refresh_at);
+  box.textContent='رفرش بعدی: '+when.toLocaleString('fa-IR')+' · هر '+(maintenanceSchedule.refresh_minutes||'؟')+' دقیقه';
+}
+async function maintenanceLoadSchedule(){
+  try{
+    const {data,error}=await sb().from('site_control').select('refresh_at,refresh_minutes,revision').eq('singleton',true).maybeSingle();
+    if(error)throw error;
+    maintenanceSchedule=data;
+    maintenanceShowStatus();
+    maintenanceCheck();
+  }catch(e){console.warn('دریافت زمان‌بندی رفرش ناموفق بود:',e);}
+}
+function maintenanceHasActivePlayers(){
+  if(!maintenanceChannel)return true;
+  const all=Object.values(maintenanceChannel.presenceState()).flat();
+  return all.some(p=>p&&p.active===true);
+}
+function maintenanceCheck(){
+  if(!maintenanceSchedule?.refresh_at)return;
+  if(Date.parse(maintenanceSchedule.refresh_at)>Date.now())return;
+  const notice=document.getElementById('refreshPendingNotice');
+  if(maintenanceIsPlaying()||maintenanceHasActivePlayers()){
+    if(notice)notice.style.display='block';
+    return;
+  }
+  if(notice)notice.style.display='none';
+  if(maintenanceBusy)return;
+  maintenanceBusy=true;
+  const revision=Number(maintenanceSchedule.revision);
+  sb().rpc('advance_global_refresh',{p_revision:revision}).then(async({data,error})=>{
+    if(error)throw error;
+    if(data&&data.length){
+      try{await maintenanceChannel.send({type:'broadcast',event:'refresh-now',payload:{revision:Number(data[0].revision)}});}catch(e){console.warn(e);}
+      setTimeout(()=>location.reload(),900);
+    }else{
+      await maintenanceLoadSchedule();
+    }
+  }).catch(e=>console.warn('هماهنگی رفرش ناموفق بود:',e)).finally(()=>{maintenanceBusy=false;});
+}
+function manualFullRefresh(){
+  if(confirm('کل صفحهٔ مازی از ابتدا بارگذاری شود؟'))location.reload();
+}
+function openRefreshAdmin(){
+  const modal=document.getElementById('refreshAdminModal');
+  modal.classList.add('active');
+  document.getElementById('refreshPinStage').classList.remove('hidden');
+  document.getElementById('refreshSettingsStage').classList.add('hidden');
+  document.getElementById('refreshAdminPin').value='';
+  document.getElementById('refreshAdminStatus').textContent='';
+}
+function closeRefreshAdmin(){document.getElementById('refreshAdminModal').classList.remove('active');}
+async function verifyRefreshAdmin(){
+  const pin=document.getElementById('refreshAdminPin').value;
+  const status=document.getElementById('refreshAdminStatus');
+  status.textContent='در حال بررسی رمز...';
+  try{
+    const {data,error}=await sb().rpc('verify_global_refresh_pin',{p_pin:pin});
+    if(error)throw error;
+    if(data!==true){status.textContent='❌ رمز اشتباه است.';return;}
+    document.getElementById('refreshPinStage').classList.add('hidden');
+    document.getElementById('refreshSettingsStage').classList.remove('hidden');
+    status.textContent='✅ دسترسی مدیریت فعال شد.';
+    await maintenanceLoadSchedule();
+    if(maintenanceSchedule?.refresh_minutes)document.getElementById('refreshEveryMinutes').value=maintenanceSchedule.refresh_minutes;
+  }catch(e){status.textContent='خطا در بررسی رمز: '+(e.message||e);}
+}
+async function saveGlobalRefresh(){
+  const pin=document.getElementById('refreshAdminPin').value;
+  const minutes=Math.floor(Number(document.getElementById('refreshEveryMinutes').value));
+  const status=document.getElementById('refreshAdminStatus');
+  if(!Number.isFinite(minutes)||minutes<1||minutes>10080){status.textContent='فاصله باید بین ۱ تا ۱۰۰۸۰ دقیقه باشد.';return;}
+  status.textContent='در حال ذخیرهٔ زمان‌بندی...';
+  try{
+    const {data,error}=await sb().rpc('set_global_refresh',{p_pin:pin,p_minutes:minutes});
+    if(error)throw error;
+    await maintenanceLoadSchedule();
+    status.textContent='✅ رفرش سراسری هر '+minutes+' دقیقه تنظیم شد.';
+  }catch(e){status.textContent='ذخیره ناموفق بود: '+(e.message||e);}
+}
+async function cancelGlobalRefresh(){
+  const pin=document.getElementById('refreshAdminPin').value;
+  const status=document.getElementById('refreshAdminStatus');
+  status.textContent='در حال لغو...';
+  try{
+    const {error}=await sb().rpc('set_global_refresh',{p_pin:pin,p_minutes:0});
+    if(error)throw error;
+    await maintenanceLoadSchedule();
+    status.textContent='زمان‌بندی خودکار لغو شد.';
+  }catch(e){status.textContent='لغو ناموفق بود: '+(e.message||e);}
+}
+async function initGlobalRefresh(){
+  try{
+    maintenanceChannel=sb().channel('mazzy-global-refresh-clients',{config:{presence:{key:maintenanceClientId},broadcast:{self:false}}});
+    maintenanceChannel.on('presence',{event:'sync'},()=>{maintenanceTrack();maintenanceCheck();});
+    maintenanceChannel.on('presence',{event:'join'},maintenanceCheck);
+    maintenanceChannel.on('presence',{event:'leave'},maintenanceCheck);
+    maintenanceChannel.on('broadcast',{event:'refresh-now'},()=>location.reload());
+    maintenanceChannel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'site_control',filter:'singleton=eq.true'},({new:row})=>{
+      maintenanceSchedule=row;
+      maintenanceShowStatus();
+      maintenanceCheck();
+    });
+    await subscribeChannel(maintenanceChannel);
+    await maintenanceTrack();
+    await maintenanceLoadSchedule();
+    if(maintenancePoll)clearInterval(maintenancePoll);
+    maintenancePoll=setInterval(maintenanceLoadSchedule,15000);
+    window.addEventListener('message',e=>{
+      if(e.data&&e.data.type==='mazzy-game-state')maintenanceSetChessActive(!!e.data.active);
+      if(e.data==='mazzy-back')maintenanceSetChessActive(false);
+    });
+  }catch(e){console.warn('سامانهٔ رفرش سراسری فعال نشد:',e);}
+}
+initGlobalRefresh();
+
 </script>
 <div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.15</div>
 </body>
