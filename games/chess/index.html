@@ -110,6 +110,7 @@ input[type=color]{padding:2px;width:50px;height:38px;border-radius:12px;cursor:p
 <section id="lobby" class="screen"><div class="panel">
   <h2>🏠 اتاق <span id="lobbyName" style="color:#ffaa44"></span></h2>
   <h3>👥 بازیکنان داخل اتاق</h3><div id="lobbyPlayers" class="list"></div>
+  <h3>👁️ تماشاگران</h3><div id="lobbySpectators" class="list"></div>
   <div class="section-title">🎨 رنگ مهره‌های من</div>
   <div class="field"><label>رنگ مهره‌های من</label><input id="lobbyMyColor" type="color" value="#f5f0e6" onchange="changeMyColor(this.value)"></div>
   <div id="hostControls">
@@ -197,9 +198,9 @@ function renderRooms(){
   $('rooms').innerHTML=rooms.length?rooms.map(x=>{
     const safeCode=encodeURIComponent(String(x.roomCode)).replace(/'/g,'%27');
     const count=Math.max(1,Number(x.playerCount)||1),max=Math.max(2,Number(x.maxPlayers)||MAX_PLAYERS);
-    if(x.status==='playing')return '<button class="room secondary" onclick="spectateRoom(decodeURIComponent(\''+safeCode+'\'))"><span>👁️ '+esc(x.roomName)+'<small>در حال بازی · تماشای مسابقه</small></span><span>تماشا</span></button>';
     const full=count>=max;
-    return '<button class="room secondary" '+(full?'disabled':'onclick="joinRoom(decodeURIComponent(\''+safeCode+'\'))"')+'><span>🏠 '+esc(x.roomName)+'<small>در انتظار بازیکن · '+count+' از '+max+' نفر</small></span><span>'+(full?'تکمیل':'ورود به اتاق')+'</span></button>';
+    const watchLabel=x.status==='playing'?'تماشای بازی':'ورود برای تماشا';
+    return `<div style="display:flex;gap:7px;align-items:stretch"><button class="room secondary" style="flex:1" ${(full||x.status==='playing')?'disabled':`onclick="joinRoom(decodeURIComponent('${safeCode}'))"`}><span>🏠 ${esc(x.roomName)}<small>${x.status==='playing'?'در حال بازی':'در انتظار بازیکن · '+count+' از '+max+' نفر'}</small></span><span>${x.status==='playing'?'شروع‌شده':full?'تکمیل':'ورود بازیکن'}</span></button><button class="room secondary" style="width:auto;min-width:112px" onclick="spectateRoom(decodeURIComponent('${safeCode}'))"><span>👁️ ${watchLabel}<small>${x.status==='playing'?'تماشای زنده':'تماشا پس از شروع'}</small></span></button></div>`;
   }).join(''):'<div class="status">اتاق فعالی نیست؛ اولین اتاق را بساز!</div>';
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -209,7 +210,11 @@ async function refreshRooms(){
 }
 function roomPlayers(){
   if(!room)return [];
-  return Object.values(room.presenceState()).flat().filter(p=>p&&p.id).map(p=>({id:p.id,name:p.name,color:p.color,isHost:!!p.isHost}));
+  return Object.values(room.presenceState()).flat().filter(p=>p&&p.id&&!p.isSpectator).map(p=>({id:p.id,name:p.name,color:p.color,isHost:!!p.isHost}));
+}
+function roomSpectators(){
+  if(!room)return [];
+  return Object.values(room.presenceState()).flat().filter(p=>p&&p.id&&p.isSpectator);
 }
 async function updateDirectory(){
   if(!dir||!isHost||!room)return;
@@ -219,7 +224,7 @@ async function updateDirectory(){
 }
 async function updateMyPresence(){
   if(!room||!me.id)return;
-  await room.track({id:me.id,name:me.name,color:me.color,isHost});
+  await room.track({id:me.id,name:me.name,color:me.color,isHost,isSpectator});
 }
 function bindRoomChannel(){
   room.on('presence',{event:'sync'},syncPlayers);
@@ -295,12 +300,20 @@ async function joinRoom(code){
 }
 async function spectateRoom(code){
   try{
-    isSpectator=true;isHost=false;roomCode=String(code||'');
+    isSpectator=true;isHost=false;roomCode=String(code||'').trim();
+    if(!roomCode)throw Error('کد اتاق معتبر نیست.');
     await ensureDir();me.id='spectator-'+makePlayerId();
     await makeRoomChannel(roomCode);
-    mode='spectator';
-    await broadcast({type:'requestSnapshot'});
-    $('multiStatus').textContent='در حال اتصال به تماشای بازی...';
+    mode='spectatorWaiting';
+    await updateMyPresence();
+    players=roomPlayers();
+    $('lobbyName').textContent=roomCode;
+    $('hostControls').classList.add('hidden');
+    $('startOnline').classList.add('hidden');
+    $('lobbyStatus').textContent='👁️ وارد اتاق تماشا شدی؛ به‌محض شروع بازی توسط میزبان، بازی زنده نمایش داده می‌شود.';
+    show('lobby');syncLobby();
+    await broadcast({type:'requestViewerState'});
+    $('multiStatus').textContent='وارد اتاق تماشا شدی.';
   }catch(e){
     isSpectator=false;
     if(room){try{await sb.removeChannel(room);}catch(_e){}room=null;}
@@ -318,11 +331,15 @@ function syncPlayers(){
 }
 function syncLobby(){
   $('lobbyPlayers').innerHTML=players.map(p=>'<div class="field"><span>● '+esc(p.name)+'</span><span>'+(p.isHost?'میزبان':'بازیکن')+'</span></div>').join('');
+  const viewers=roomSpectators();
+  $('lobbySpectators').innerHTML=viewers.length?viewers.map(p=>'<div class="field"><span>👁️ '+esc(p.name)+'</span><span>تماشاگر</span></div>').join(''):'<div class="muted">هنوز تماشاگری وارد نشده است.</div>';
   if(isHost){
     const ready=players.length===MAX_PLAYERS;
     $('startOnline').disabled=!ready;
     $('startOnline').textContent=ready?'شروع بازی':'⏳ منتظر بازیکن دوم...';
     $('lobbyStatus').textContent=ready?'هر دو بازیکن حاضرند. می‌توانی بازی را شروع کنی.':'در انتظار ورود بازیکن دوم...';
+  }else if(isSpectator&&mode==='spectatorWaiting'){
+    $('lobbyStatus').textContent='👁️ در اتاق تماشا هستی؛ منتظر شروع بازی توسط میزبان...';
   }
 }
 async function changeMyColor(color){
@@ -338,15 +355,29 @@ async function receive(d){
     await broadcast({type:'snapshot',cfg,players,fen:game?.fen()||null,turn,timers,ended});
   }else if(d.type==='requestLobby'&&isHost){
     await broadcast({type:'lobby',cfg,players:roomPlayers()});
+  }else if(d.type==='requestViewerState'&&isHost){
+    if(mode==='online'){
+      await broadcast({type:'snapshot',cfg,players,fen:game?.fen()||null,turn,timers,ended});
+    }else{
+      await broadcast({type:'lobby',cfg,players:roomPlayers()});
+    }
   }else if(d.type==='lobby'&&!isHost){
     cfg=d.cfg||cfg;players=d.players||roomPlayers();syncLobby();
   }else if(d.type==='start'){
     await chessReady;
-    isSpectator=false;cfg=d.cfg||cfg;players=d.players||players;turn=d.turn||0;
-    timers=d.timers||[cfg.time*60,cfg.time*60];mode='online';ended=false;
+    cfg=d.cfg||cfg;players=d.players||players;turn=d.turn||0;
+    timers=d.timers||[cfg.time*60,cfg.time*60];ended=false;
     game=new ChessClass(d.fen||undefined);selected=null;
-    $('spectatorBadge').classList.add('hidden');$('undoBtn').classList.remove('hidden');
-    $('myPiece').value=players.find(p=>p.id===me.id)?.color||'#f5f0e6';
+    if(isSpectator){
+      mode='spectator';
+      $('spectatorBadge').classList.remove('hidden');
+      $('undoBtn').classList.add('hidden');
+    }else{
+      mode='online';
+      $('spectatorBadge').classList.add('hidden');
+      $('undoBtn').classList.remove('hidden');
+      $('myPiece').value=players.find(p=>p.id===me.id)?.color||'#f5f0e6';
+    }
     applyColors(cfg.light,cfg.dark,cfg.bg,players[0]?.color,players[1]?.color);
     show('game');renderBoard();startClock();
   }else if(d.type==='snapshot'&&isSpectator){
@@ -366,7 +397,7 @@ async function leaveRoom(){
   try{
     if(room){
       if(isHost)await broadcast({type:'roomClosed'});
-      else if(!isSpectator)await room.untrack();
+      else await room.untrack();
       await sb.removeChannel(room);room=null;
     }
     if(isHost&&dir)await dir.untrack();
@@ -392,5 +423,5 @@ function savePlayerName(){const name=$('playerNameInput').value.trim();if(!name)
 function setupName(){let saved=new URLSearchParams(location.search).get('playerName')||'';try{saved=(saved||localStorage.getItem('snakePlayerName')||'').trim();}catch(e){}if(saved){me.name=saved.slice(0,24);$('homePlayerName').textContent=me.name;show('home');}else{$('playerNameInput').value='';show('nameSetup');}}
 setupName();$('playerNameInput').addEventListener('keydown',e=>{if(e.key==='Enter')savePlayerName();});
 const oldShow=show;window.show=function(id){oldShow(id);if(id==='multiMenu')refreshRooms();};
-window.addEventListener('beforeunload',()=>{if(room&&!isSpectator)room.untrack();if(dir&&isHost)dir.untrack();});
+window.addEventListener('beforeunload',()=>{if(room&&!isHost)room.untrack();if(dir&&isHost)dir.untrack();});
 </script></body></html>
