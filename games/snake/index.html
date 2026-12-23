@@ -243,7 +243,7 @@ body.fullscreen-game .gear-icon{display:none}
 </head>
 <body>
 
-<button id="manualRefreshButton" type="button" aria-label="رفرش اتصال؛ نگه‌داشتن پنج‌ثانیه‌ای برای تنظیمات" onpointerdown="refreshButtonDown(event)" onpointerup="refreshButtonUp(event)" oncontextmenu="return false">↻ رفرش اتصال</button>
+<button id="manualRefreshButton" type="button" aria-label="رفرش اتصال" onpointerdown="refreshButtonDown(event)" onpointerup="refreshButtonUp(event)" oncontextmenu="return false">↻ رفرش اتصال</button>
 <div id="refreshActionToast" role="status" aria-live="polite"></div>
 <div id="refreshPendingNotice">⏳ رفرش سراسری در انتظار پایان بازی‌های فعال است.</div>
 <div id="refreshAdminModal">
@@ -2126,13 +2126,13 @@ function refreshButtonDown(event){
   refreshPointerId=event.pointerId??null;
   try{if(event.pointerId!==undefined)event.currentTarget.setPointerCapture(event.pointerId);}catch(e){}
   document.getElementById('manualRefreshButton')?.classList.add('pressing');
-  refreshToast('۵ ثانیه نگه دار تا پنل مدیریت باز شود…');
+  // مدیریت بدون پیام راهنما باز می‌شود.
   refreshHoldTimer=setTimeout(()=>{
     refreshHoldTriggered=true;refreshHoldTimer=null;
     document.getElementById('manualRefreshButton')?.classList.remove('pressing');
     refreshToast('پنل مدیریت باز شد.');
     openRefreshAdmin();
-  },5000);
+  },3000);
 }
 function refreshButtonUp(event){
   if(refreshPointerId!==null&&event?.pointerId!==undefined&&event.pointerId!==refreshPointerId)return;
@@ -2141,7 +2141,7 @@ function refreshButtonUp(event){
   document.getElementById('manualRefreshButton')?.classList.remove('pressing');
   refreshPointerId=null;
   if(wasHeld){refreshHoldTriggered=false;return;}
-  if(refreshHoldStarted&&Date.now()-refreshHoldStarted<5000){
+  if(refreshHoldStarted&&Date.now()-refreshHoldStarted<3000){
     refreshHoldTriggered=true;
     repairSystemConnections().then(()=>refreshToast('بررسی و بازسازی اتصال‌ها انجام شد.')).catch(e=>refreshToast('خطا در رفرش اتصال: '+(e.message||e),true));
   }
