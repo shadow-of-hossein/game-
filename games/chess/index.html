@@ -131,7 +131,7 @@ input[type=color]{padding:2px;width:50px;height:38px;border-radius:12px;cursor:p
   <div id="status">بازی شروع شد</div>
   <div class="topbar"><button class="secondary" id="undoBtn" onclick="undoMove()">↩️ برگشت حرکت</button><button class="secondary" onclick="exitGame()">خروج از بازی</button></div>
 </div></section>
-<div class="footer">مازی | شطرنج · v0.0.25</div>
+<div class="footer">مازی | شطرنج · v0.0.26</div>
 </main>
 <script>
 let ChessClass=null;const chessReady=import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm').then(m=>{ChessClass=m.Chess;return ChessClass;});
@@ -158,7 +158,22 @@ p:'<circle cx="50" cy="25" r="13"/><path d="M39 42h22l-3 27H42zM31 72h38v10H31z"
 };
 return '<svg class="piece-svg" viewBox="0 0 100 100" aria-hidden="true" style="color:'+color+';--piece-line:'+(parseInt(color.slice(1),16)>0x777777?'#252525':'#f5ead8')+'"><g fill="currentColor" stroke="var(--piece-line)" stroke-width="2.4" stroke-linejoin="round">'+shapes[type]+'</g></svg>';
 }
-function renderBoard(){$('variantBoard').classList.add('hidden');$('board').classList.remove('hidden');$('board').innerHTML='';const b=game.board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const sq=document.createElement('button');sq.className='square '+((r+c)%2?'dark':'light');sq.style.setProperty('--piece',mode==='online'?(b[r][c]?.color==='w'?(players[0]?.color||'#f5f0e6'):(players[1]?.color||'#242a33')):(b[r][c]?.color==='w'?$('myPiece').value:($('botPiece')?.value||'#242a33')));sq.dataset.sq='abcdefgh'[c]+(8-r);sq.innerHTML=b[r][c]?pieceSvg(b[r][c].type,mode==='online'?(b[r][c].color==='w'?(players[0]?.color||'#f5f0e6'):(players[1]?.color||'#242a33')):(b[r][c].color==='w'?$('myPiece').value:($('botPiece')?.value||'#242a33'))):'';if(selected===sq.dataset.sq)sq.classList.add('sel');if(selected){const moves=game.moves({square:selected,verbose:true});if(moves.some(m=>m.to===sq.dataset.sq))sq.classList.add(moves.some(m=>m.to===sq.dataset.sq&&m.captured)?'capture':'move');}sq.onclick=()=>tapSquare(sq.dataset.sq);$('board').appendChild(sq);}$('turnInfo').textContent=game.isGameOver()?'پایان بازی':(mode==='online'?'نوبت '+(players[game.turn()==='w'?0:1]?.name||'بازیکن'):(game.turn()==='w'?'نوبت تو':'نوبت ربات'));$('status').textContent=game.isCheckmate()?'کیش‌ومات!':game.isDraw()?'بازی مساوی شد':game.isCheck()?'کیش!':'مهره را انتخاب کن';if(game.isGameOver()){ended=true;if(window.parent!==window)window.parent.postMessage({type:'mazzy-game-state',active:false},'*');}}
+function renderBoard(){
+  $('variantBoard').classList.add('hidden');$('board').classList.remove('hidden');$('board').innerHTML='';
+  const b=game.board(),flip=mode==='online'&&players.findIndex(p=>p.id===me.id)===1;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const br=flip?7-r:r,bc=flip?7-c:c,piece=b[br][bc],coord='abcdefgh'[bc]+(8-br);
+    const sq=document.createElement('button');sq.className='square '+((br+bc)%2?'dark':'light');
+    const color=piece?(mode==='online'||mode==='spectator'?(piece.color==='w'?(players[0]?.color||'#f5f0e6'):(players[1]?.color||'#242a33')):(piece.color==='w'?$('myPiece').value:($('botPiece')?.value||'#242a33'))):'';
+    sq.style.setProperty('--piece',color);sq.dataset.sq=coord;sq.innerHTML=piece?pieceSvg(piece.type,color):'';
+    if(selected===coord)sq.classList.add('sel');
+    if(selected){const moves=game.moves({square:selected,verbose:true});if(moves.some(m=>m.to===coord))sq.classList.add(moves.some(m=>m.to===coord&&m.captured)?'capture':'move');}
+    sq.onclick=()=>tapSquare(coord);$('board').appendChild(sq);
+  }
+  $('turnInfo').textContent=game.isGameOver()?'پایان بازی':(mode==='online'||mode==='spectator'?'نوبت '+(players[game.turn()==='w'?0:1]?.name||'بازیکن'):(game.turn()==='w'?'نوبت تو':'نوبت ربات'));
+  $('status').textContent=game.isCheckmate()?'کیش‌ومات!':game.isDraw()?'بازی مساوی شد':game.isCheck()?'کیش!':'مهره را انتخاب کن';
+  if(game.isGameOver()){ended=true;if(window.parent!==window)window.parent.postMessage({type:'mazzy-game-state',active:false},'*');}
+}
 function tapSquare(sq){if(ended||isSpectator)return;if(mode==='online'&&players[turn]?.id!==me.id)return;if(mode==='single'&&game.turn()==='b')return;if(!selected){if(game.get(sq)&&game.get(sq).color===game.turn()){selected=sq;renderBoard();}return;}try{const m=game.move({from:selected,to:sq,promotion:'q'});selected=null;if(m){if(mode==='online'){turn=1-turn;renderBoard();broadcast({type:'move',fen:game.fen(),turn:turn});}else{renderBoard();if(!game.isGameOver())setTimeout(botMove,350);}}else renderBoard();}catch(e){selected=null;renderBoard();}}
 function botMove(){if(ended||mode!=='single'||game.turn()!=='b')return;const moves=game.moves({verbose:true});if(!moves.length)return;let pick;if($('botLevel').value==='easy')pick=moves[Math.floor(Math.random()*moves.length)];else{const captures=moves.filter(m=>m.captured);pick=(captures.length&&Math.random()>.35?captures[Math.floor(Math.random()*captures.length)]:moves[Math.floor(Math.random()*moves.length)]);}game.move(pick);renderBoard();}
 function startClock(){clearInterval(clockTimer);lastTick=Date.now();clockTimer=setInterval(()=>{if(ended||!cfg.time)return;const now=Date.now(),delta=Math.floor((now-lastTick)/1000);if(delta<1)return;lastTick=now;const idx=mode==='single'?(game.turn()==='w'?0:1):turn;timers[idx]=Math.max(0,timers[idx]-delta);$('clock').textContent=timers.map((t,i)=>players[i]?.name+': '+fmt(t)).filter((x,i)=>i<cfg.count).join(' | ');if(timers[idx]===0){ended=true;$('status').textContent='زمان بازیکن تمام شد';if(window.parent!==window)window.parent.postMessage({type:'mazzy-game-state',active:false},'*');} },400);}
