@@ -237,6 +237,7 @@ body.fullscreen-game .gear-icon{display:none}
   display: block;
   margin: 8px 0;
 }
+ .footer{text-align:center;color:#aaa;font-size:.74rem;margin:16px;position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
@@ -2364,6 +2365,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.21</div>
+<div class="footer">مازی | مار · v0.0.22</div>
 </body>
 </html>
