@@ -5,16 +5,135 @@
 <title>♟️ شطرنج | مازی</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<style>:root{color-scheme:dark;--bg:#0b1118;--panel:#151f2b;--gold:#e7b85c;--light:#e8d8b8;--dark:#80684c;--p1:#f5f0e6;--p2:#242a33;--p3:#e65d4f;--p4:#50b5a4}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#263b4a 0,#111c28 42%,var(--bg) 78%);color:#edf2f7;font-family:Tahoma,"Segoe UI",sans-serif;padding:clamp(8px,3vw,24px);display:flex;justify-content:center;align-items:flex-start}.wrap{width:min(760px,100%);margin:auto}.panel{background:linear-gradient(155deg,#1a2938,#111b27 75%);border:1px solid #536274;border-radius:24px;padding:clamp(12px,3vw,24px);margin:12px 0;box-shadow:0 18px 48px #0007,inset 0 1px #ffffff0b}h1,h2,h3{text-align:center;color:#f6d58a;margin:8px 0 16px}h1{font-size:clamp(1.35rem,5vw,2rem)}p{color:#b9c5d0;line-height:1.8;text-align:center}.screen{display:none}.screen.active{display:block;animation:screenIn .22s ease-out}@keyframes screenIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}button,input,select{font:inherit}button{border:1px solid #526276;border-radius:14px;padding:12px 15px;background:#29394a;color:#f5f7fa;font-weight:bold;cursor:pointer;margin:4px;transition:transform .15s,border-color .15s}button:active{transform:scale(.98)}button:hover{border-color:var(--gold)}button.primary{background:linear-gradient(135deg,#f3ce79,#c98b38);border-color:#f6d58a;color:#20180d;width:100%;box-shadow:0 7px 20px #bd873544}button.blue{background:linear-gradient(135deg,#326b91,#21445f);border-color:#4e8db4;width:100%}button.secondary{background:#263442}button:disabled{opacity:.4}.field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;margin:9px 0;border:1px solid #334456;border-radius:14px;background:#0d1721}.field[hidden]{display:none!important}.field label{font-size:.9rem;color:#d1dbe4}.field input[type=color]{width:48px;height:36px;padding:1px;border:1px solid #4b5c6e;border-radius:9px;background:#152333}.field select,.field input[type=number],.field input[type=text]{max-width:180px;width:50%;background:#1b2a39;color:white;border:1px solid #526579;border-radius:10px;padding:9px;min-width:0}.list{display:grid;gap:9px}.room{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;text-align:right}.muted{color:#9daab4;font-size:.8rem}.status{min-height:24px;text-align:center;color:#f6d58a;font-size:.88rem;padding:8px;margin:8px 0;border-radius:12px;background:#0c1620}#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,560px);max-width:100%;aspect-ratio:1;margin:14px auto;border:5px solid #a77d42;border-radius:13px;overflow:hidden;touch-action:manipulation;box-shadow:0 12px 30px #0007}.piece-svg{width:88%;height:88%;display:block;filter:drop-shadow(0 2px 2px #0007)}.square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:0;line-height:1;font-size:clamp(20px,7vw,48px);cursor:pointer;color:var(--piece);text-shadow:0 2px 3px #0008}.square.light{background:var(--light)}.square.dark{background:var(--dark)}.square.sel{outline:4px solid #ffe16b;outline-offset:-4px}.square.move:after{content:"";width:24%;height:24%;border-radius:50%;background:#168b58aa;position:absolute}.square.capture{box-shadow:inset 0 0 0 5px #ed5a5a}.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.badge{background:#0b1621;border:1px solid #34495c;padding:9px 13px;border-radius:20px;font-size:.85rem;color:#e8d7b1}.hidden{display:none!important}#variantBoard{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:1px;width:min(100%,560px);max-width:100%;margin:14px auto;background:#a77d42;padding:4px;border-radius:12px;box-sizing:border-box}.vcell{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(11px,3.8vw,27px);min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:0}.vcell.light{background:var(--light)}.vcell.dark{background:var(--dark)}.vcell.empty{background:transparent}.vcell.selected{outline:3px solid #ffe16b;outline-offset:-3px}#status{padding:12px;text-align:center;color:#f6d58a;background:#0d1721;border:1px solid #344456;border-radius:13px;margin:12px 0}.footer{text-align:center;color:#718293;font-size:.76rem;margin:18px}@media(max-width:420px){body{padding:8px}.panel{border-radius:19px;padding:12px}.field{gap:7px}.field label{font-size:.82rem}.field select,.field input[type=number],.field input[type=text]{width:52%;font-size:.85rem}button{padding:11px 12px;font-size:.9rem}.topbar{justify-content:center}}</style></head>
+<style>
+:root{color-scheme:dark;--bg:#0a1f0a;--gold:#ffdd77;--light:#e8d8b8;--dark:#80684c;--p1:#f5f0e6;--p2:#242a33}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% -10%,#24442d 0,#10251a 45%,#07110b 100%);color:#f5f7ef;font-family:'Segoe UI',Tahoma,sans-serif;padding:64px 12px 34px;display:flex;justify-content:center;align-items:flex-start;overflow-x:hidden}
+.wrap{width:min(900px,100%);margin:auto}
+.screen{display:none;flex-direction:column;align-items:center;width:100%;gap:10px;padding-bottom:20px}
+.screen.active{display:flex;animation:screenIn .2s ease-out}
+@keyframes screenIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.panel{width:100%;background:rgba(15,20,30,.95);border:2px solid #d5a944;border-radius:28px;padding:clamp(15px,3vw,24px);box-shadow:0 20px 40px #0009,inset 0 1px #fff1;backdrop-filter:blur(10px);margin:0 auto}
+h1,h2,h3{color:#ffdd77;text-align:center;margin:8px 0 14px}
+h1{font-size:clamp(1.45rem,5vw,2rem)}h2{font-size:1.3rem}h3{font-size:1rem}
+p{color:#aeb8c2;line-height:1.8;text-align:center;margin:8px 0 16px}
+button,input,select{font:inherit}
+button{border:0;border-radius:22px;padding:12px 18px;background:#3a3f5e;color:#fff;font-weight:bold;cursor:pointer;margin:4px;transition:transform .15s,filter .15s}
+button:active{transform:scale(.97)}
+button:hover{filter:brightness(1.12)}
+button.primary{background:linear-gradient(135deg,#f5a623,#ff8c00);color:#1a1a2e;font-size:1rem;width:100%;padding:14px;box-shadow:0 4px 12px #f5a62355}
+button.blue{background:linear-gradient(135deg,#3a7fdf,#2a5fbf);color:#fff;width:100%}
+button.secondary{background:#2c2f3f}
+button:disabled{opacity:.42;cursor:not-allowed}
+input,select{background:#1e2232;border:2px solid #aa713e;border-radius:18px;padding:10px 13px;color:#fff;font-weight:bold;width:100%;margin:4px 0;outline:none;min-width:0}
+input:focus,select:focus{border-color:#ffdd77;box-shadow:0 0 8px #ffc8504d}
+input[type=color]{padding:2px;width:50px;height:38px;border-radius:12px;cursor:pointer}
+.field{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 0;background:#0005;padding:10px 13px;border:1px solid #ffffff14;border-radius:18px}
+.field label{color:#ffd;font-size:.88rem;flex:1}
+.field select,.field input[type=text],.field input[type=number]{width:min(55%,190px);margin:0;padding:8px 10px;font-size:.87rem}
+.field input[type=color]{flex:0 0 auto}
+.field[hidden]{display:none!important}
+.list{display:grid;gap:9px;width:100%}
+.room{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;text-align:right;padding:13px 15px;border-radius:18px;background:#1a2934;border:1px solid #426052}
+.room span:first-child{display:flex;flex-direction:column;gap:4px}
+.room small{font-size:.76rem;color:#c0c9c5;font-weight:normal}
+.room span:last-child{white-space:nowrap;color:#ffe1a0;font-size:.82rem}
+.muted{color:#9daab4;font-size:.8rem}
+.status{min-height:24px;text-align:center;color:#ffdc83;font-size:.88rem;padding:9px 12px;margin:8px 0;border-radius:15px;background:#08150f;border:1px solid #ffffff12;line-height:1.7}
+.hidden{display:none!important}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{background:#08150f;border:1px solid #52634b;padding:8px 12px;border-radius:20px;font-size:.82rem;color:#ffe4a8}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,560px);max-width:100%;aspect-ratio:1;margin:14px auto;border:5px solid #a77d42;border-radius:13px;overflow:hidden;touch-action:manipulation;box-shadow:0 12px 30px #0007}
+.piece-svg{width:88%;height:88%;display:block;filter:drop-shadow(0 2px 2px #0007)}
+.square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:0;line-height:1;font-size:clamp(20px,7vw,48px);cursor:pointer;color:var(--piece);text-shadow:0 2px 3px #0008}
+.square.light{background:var(--light)}.square.dark{background:var(--dark)}.square.sel{outline:4px solid #ffe16b;outline-offset:-4px}
+.square.move:after{content:"";width:24%;height:24%;border-radius:50%;background:#168b58aa;position:absolute}
+.square.capture{box-shadow:inset 0 0 0 5px #ed5a5a}
+#variantBoard{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:1px;width:min(100%,560px);max-width:100%;margin:14px auto;background:#a77d42;padding:4px;border-radius:12px}
+.vcell{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(11px,3.8vw,27px);min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:0}
+.vcell.light{background:var(--light)}.vcell.dark{background:var(--dark)}.vcell.empty{background:transparent}.vcell.selected{outline:3px solid #ffe16b;outline-offset:-3px}
+#status{padding:12px;text-align:center;color:#f6d58a;background:#0d1721;border:1px solid #344456;border-radius:13px;margin:12px 0}
+.footer{text-align:center;color:#829187;font-size:.74rem;margin:16px}
+.section-title{color:#ffaa44;font-size:.82rem;margin:14px 0 5px;padding-right:8px;border-right:3px solid #ffaa44}
+@media(max-width:420px){body{padding:60px 8px 28px}.panel{border-radius:22px;padding:13px}.field{gap:7px}.field label{font-size:.8rem}.field select,.field input[type=text]{width:54%;font-size:.82rem}button{padding:11px 13px;font-size:.9rem}.topbar{justify-content:center}}
+</style></head>
 <body><main class="wrap">
-<section id="nameSetup" class="screen active"><div class="panel" style="text-align:center"><h1>🫪 شطرنج مازی</h1><h2>👤 نام بازیکن</h2><p>برای ورود به بازی، نامت را وارد کن.</p><input id="playerNameInput" type="text" maxlength="24" placeholder="نامت را وارد کن" autocomplete="nickname" style="width:100%;background:#1b2a39;color:white;border:1px solid #526579;border-radius:12px;padding:12px;margin:8px 0"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></section>
-<section id="home" class="screen"><div class="panel"><h1>♟️ شطرنج مازی</h1><p>نوع بازی را انتخاب کن</p><button class="primary" onclick="show('singleSetup')">🤖 تک‌نفره با ربات</button><button class="blue" onclick="show('multiMenu')">🌐 چندنفره آنلاین</button><button class="secondary" style="width:100%" onclick="backToHub()">بازگشت به فهرست بازی‌ها</button></div></section>
-<section id="singleSetup" class="screen"><div class="panel"><h2>🤖 تنظیمات تک‌نفره</h2><div class="field"><label>رنگ مهره‌های تو</label><input id="myPiece" type="color" value="#f5f0e6"></div><div class="field"><label>رنگ مهره‌های ربات</label><input id="botPiece" type="color" value="#242a33"></div><div class="field"><label>رنگ خانه روشن</label><input id="lightSq" type="color" value="#e8d8b8"></div><div class="field"><label>رنگ خانه تیره</label><input id="darkSq" type="color" value="#80684c"></div><div class="field"><label>رنگ پس‌زمینه</label><input id="pageBg" type="color" value="#101820"></div><div class="field"><label>زمان برای هر بازیکن</label><select id="timeSingle"><option value="0">بدون زمان</option><option value="3">۳ دقیقه</option><option value="5" selected>۵ دقیقه</option><option value="10">۱۰ دقیقه</option><option value="15">۱۵ دقیقه</option></select></div><div class="field"><label>سطح ربات</label><select id="botLevel"><option value="easy">آسان</option><option value="normal" selected>معمولی</option><option value="hard">سخت</option></select></div><button class="primary" onclick="startSingle()">شروع بازی</button><button class="secondary" style="width:100%" onclick="show('home')">بازگشت</button></div></section>
-<section id="multiMenu" class="screen"><div class="panel"><h2>🌐 چندنفره</h2><button class="primary" onclick="show('hostSetup')">🏠 ساخت اتاق</button><h3>اتاق‌های عمومی</h3><div id="rooms" class="list"><div class="status">در حال دریافت اتاق‌ها...</div></div><button class="secondary" style="width:100%" onclick="refreshRooms()">🔄 تازه‌سازی</button><div id="multiStatus" class="status"></div><button class="secondary" style="width:100%" onclick="show('home')">بازگشت</button></div></section>
-<section id="hostSetup" class="screen"><div class="panel"><h2>🏠 ساخت اتاق شطرنج</h2><div class="field"><label>نام اتاق</label><input id="roomName" type="text" maxlength="35" placeholder="نام اتاق"></div><div class="field"><label>تعداد بازیکنان</label><select id="playerCount" onchange="toggleMapChoice()"><option value="2">۲ نفر</option><option value="3">۳ نفر</option><option value="4">۴ نفر</option></select></div><div class="field" id="mapChoice" hidden><label>مدل صفحه سه‌نفره</label><select id="threeMap"><option value="triangle">مثلثی</option><option value="square">مربعی با سه بازو</option></select></div><button class="primary" onclick="createRoom()">ساخت اتاق</button><div id="hostStatus" class="status"></div><button class="secondary" style="width:100%" onclick="show('multiMenu')">بازگشت</button></div></section>
-<section id="lobby" class="screen"><div class="panel"><h2>اتاق: <span id="lobbyName"></span></h2><div id="lobbyPlayers" class="list"></div><div class="field"><label>رنگ مهره‌های من</label><input id="lobbyMyColor" type="color" value="#f5f0e6" onchange="changeMyColor(this.value)"></div><div id="hostControls"><h3>تنظیمات میزبان</h3><div class="field" id="lobbyMapChoice" hidden><label>مدل صفحه</label><select id="lobbyMap"><option value="triangle">مثلثی</option><option value="square">مربعی</option></select></div><div class="field"><label>رنگ خانه روشن</label><input id="lobbyLight" type="color" value="#e8d8b8"></div><div class="field"><label>رنگ خانه تیره</label><input id="lobbyDark" type="color" value="#80684c"></div><div class="field"><label>رنگ پس‌زمینه</label><input id="lobbyBg" type="color" value="#101820"></div><div class="field"><label>زمان بازی</label><select id="lobbyTime"><option value="0">بدون زمان</option><option value="3">۳ دقیقه</option><option value="5">۵ دقیقه</option><option value="10">۱۰ دقیقه</option><option value="15">۱۵ دقیقه</option></select></div></div><button class="primary" id="startOnline" onclick="startOnlineGame()">شروع بازی</button><div id="lobbyStatus" class="status">منتظر بازیکنان...</div><button class="secondary" style="width:100%" onclick="leaveRoom()">خروج از اتاق</button></div></section>
-<section id="game" class="screen"><div class="panel"><div class="topbar"><span class="badge" id="turnInfo">نوبت سفید</span><span class="badge" id="clock">بدون زمان</span><span class="badge hidden" id="spectatorBadge">👁️ حالت تماشا</span></div><div id="board"></div><div id="variantBoard" class="hidden"></div><div id="status">بازی شروع شد</div><div class="topbar"><button class="secondary" id="undoBtn" onclick="undoMove()">↩️ برگشت حرکت</button><button class="secondary" onclick="exitGame()">خروج</button></div></div></section>
-<div class="footer">مازی | شطرنج · v0.0.17</div></main>
+<section id="nameSetup" class="screen active"><div class="panel" style="text-align:center">
+  <h1>♟️ شطرنج مازی</h1><h2>👤 نام بازیکن</h2><p>برای ورود به دنیای شطرنج، نامت را وارد کن.</p>
+  <input id="playerNameInput" type="text" maxlength="24" placeholder="نامت را وارد کن" autocomplete="nickname">
+  <button class="primary" onclick="savePlayerName()">ورود به بازی</button>
+</div></section>
+
+<section id="home" class="screen"><div class="panel" style="text-align:center">
+  <h1>♟️ شطرنج مازی</h1><p>سلام <b id="homePlayerName"></b>؛ حالت بازی را انتخاب کن.</p>
+  <button class="primary" onclick="show('singleSetup')">🤖 تک‌نفره با ربات</button>
+  <button class="primary blue" onclick="show('multiMenu')">🌐 چندنفره آنلاین</button>
+  <button class="secondary" style="width:100%;margin-top:10px" onclick="backToHub()">بازگشت به فهرست بازی‌ها</button>
+</div></section>
+
+<section id="singleSetup" class="screen"><div class="panel">
+  <h2>⚙️ تنظیمات بازی تک‌نفره</h2>
+  <div class="section-title">🎨 ظاهر صفحه و مهره‌ها</div>
+  <div class="field"><label>رنگ مهره‌های تو</label><input id="myPiece" type="color" value="#f5f0e6"></div>
+  <div class="field"><label>رنگ مهره‌های ربات</label><input id="botPiece" type="color" value="#242a33"></div>
+  <div class="field"><label>رنگ خانه روشن</label><input id="lightSq" type="color" value="#e8d8b8"></div>
+  <div class="field"><label>رنگ خانه تیره</label><input id="darkSq" type="color" value="#80684c"></div>
+  <div class="field"><label>رنگ پس‌زمینه</label><input id="pageBg" type="color" value="#101820"></div>
+  <div class="section-title">♟️ قوانین بازی</div>
+  <div class="field"><label>زمان برای هر بازیکن</label><select id="timeSingle"><option value="0">بدون زمان</option><option value="3">۳ دقیقه</option><option value="5" selected>۵ دقیقه</option><option value="10">۱۰ دقیقه</option><option value="15">۱۵ دقیقه</option></select></div>
+  <div class="field"><label>سطح ربات</label><select id="botLevel"><option value="easy">آسان</option><option value="normal" selected>معمولی</option><option value="hard">سخت</option></select></div>
+  <button class="primary" onclick="startSingle()">شروع بازی</button>
+  <button class="secondary" style="width:100%" onclick="show('home')">بازگشت</button>
+</div></section>
+
+<section id="multiMenu" class="screen"><div class="panel" style="text-align:center">
+  <h2>🌐 بازی چندنفره</h2><p>اتاق بساز یا از فهرست عمومی وارد یکی شو.</p>
+  <button class="primary" onclick="show('hostSetup')">🏠 ساخت اتاق</button>
+  <div style="margin-top:16px;text-align:right"><h3>🏘️ اتاق‌های عمومی</h3>
+    <div id="rooms" class="list"><div class="status">در حال دریافت اتاق‌ها...</div></div>
+    <div id="multiStatus" class="status"></div>
+    <button class="secondary" style="width:100%" onclick="refreshRooms()">🔄 تازه‌سازی فهرست</button>
+  </div>
+  <button class="secondary" style="width:100%;margin-top:10px" onclick="show('home')">بازگشت</button>
+</div></section>
+
+<section id="hostSetup" class="screen"><div class="panel">
+  <h2>🏠 ساخت اتاق شطرنج</h2>
+  <div class="field"><label>نام اتاق</label><input id="roomName" type="text" maxlength="35" placeholder="نام اتاق؛ این نام کد ورود هم هست"></div>
+  <div class="section-title">👥 حالت شطرنج</div>
+  <div class="field"><label>تعداد بازیکنان</label><select id="playerCount"><option value="2">۲ نفره</option><option value="3">۳ نفره</option><option value="4">۴ نفره</option></select></div>
+  <div class="field" id="mapChoice" hidden><label>مدل صفحه سه‌نفره</label><select id="threeMap"><option value="triangle">مثلثی</option><option value="square">مربعی با سه بازو</option></select></div>
+  <div id="hostStatus" class="status"></div>
+  <button class="primary" onclick="createRoom()">ساخت اتاق</button>
+  <button class="secondary" style="width:100%" onclick="show('multiMenu')">بازگشت به اتاق‌ها</button>
+</div></section>
+
+<section id="lobby" class="screen"><div class="panel">
+  <h2>🏠 اتاق <span id="lobbyName" style="color:#ffaa44"></span></h2>
+  <h3>👥 بازیکنان داخل اتاق</h3><div id="lobbyPlayers" class="list"></div>
+  <div class="section-title">🎨 رنگ مهره‌های من</div>
+  <div class="field"><label>رنگ مهره‌های من</label><input id="lobbyMyColor" type="color" value="#f5f0e6" onchange="changeMyColor(this.value)"></div>
+  <div id="hostControls">
+    <div class="section-title">⚙️ تنظیمات میزبان</div>
+    <div class="field" id="lobbyMapChoice" hidden><label>مدل صفحه</label><select id="lobbyMap"><option value="triangle">مثلثی</option><option value="square">مربعی</option></select></div>
+    <div class="field"><label>رنگ خانه روشن</label><input id="lobbyLight" type="color" value="#e8d8b8"></div>
+    <div class="field"><label>رنگ خانه تیره</label><input id="lobbyDark" type="color" value="#80684c"></div>
+    <div class="field"><label>رنگ پس‌زمینه</label><input id="lobbyBg" type="color" value="#101820"></div>
+    <div class="field"><label>زمان بازی</label><select id="lobbyTime"><option value="0">بدون زمان</option><option value="3">۳ دقیقه</option><option value="5">۵ دقیقه</option><option value="10">۱۰ دقیقه</option><option value="15">۱۵ دقیقه</option></select></div>
+  </div>
+  <button class="primary" id="startOnline" onclick="startOnlineGame()">شروع بازی</button>
+  <div id="lobbyStatus" class="status">منتظر بازیکنان...</div>
+  <button class="secondary" style="width:100%" onclick="leaveRoom()">🚪 خروج از اتاق</button>
+</div></section>
+
+<section id="game" class="screen"><div class="panel">
+  <div class="topbar"><span class="badge" id="turnInfo">نوبت سفید</span><span class="badge" id="clock">بدون زمان</span><span class="badge hidden" id="spectatorBadge">👁️ حالت تماشا</span></div>
+  <div id="board"></div><div id="variantBoard" class="hidden"></div>
+  <div id="status">بازی شروع شد</div>
+  <div class="topbar"><button class="secondary" id="undoBtn" onclick="undoMove()">↩️ برگشت حرکت</button><button class="secondary" onclick="exitGame()">خروج از بازی</button></div>
+</div></section>
+<div class="footer">مازی | شطرنج · v0.0.18</div>
+</main>
 <script>
 let ChessClass=null;const chessReady=import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm').then(m=>{ChessClass=m.Chess;return ChessClass;});
 const $=id=>document.getElementById(id), show=id=>{document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');if(window.parent!==window)window.parent.postMessage({type:'mazzy-game-state',active:id==='game'&&!ended},'*');};
@@ -53,7 +172,7 @@ function configureFromLobby(){cfg={...cfg,map:$('lobbyMap').value,time:+$('lobby
 async function connect(){if(!window.supabase?.createClient)throw Error('کتابخانه اتصال آنلاین بارگذاری نشد.');if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:25}}});}
 async function sub(ch){await new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('اتصال زمان‌بر شد؛ دوباره تلاش کن.')),10000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(t);ok();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(t);no(Error('اتصال به سرور برقرار نشد.'));}});});}
 async function ensureDir(){await connect();if(dir)return;dir=sb.channel('chess-public-room-directory',{config:{presence:{key:'chess-'+crypto.randomUUID()}}});dir.on('presence',{event:'sync'},renderRooms);dir.on('presence',{event:'join'},renderRooms);dir.on('presence',{event:'leave'},renderRooms);await sub(dir);}
-function renderRooms(){if(!dir)return;const all=Object.values(dir.presenceState()).flat(),map=new Map();all.forEach(x=>{if(x.code)map.set(x.code,x);});const rooms=[...map.values()];$('rooms').innerHTML=rooms.length?rooms.map(x=>x.status==='playing'?'<button class="room secondary" onclick="spectateRoom('+JSON.stringify(x.code).replace(/</g,'\\u003c')+')"><span>👁️ '+esc(x.code)+' <small style="color:#e7b85c">· در حال بازی</small></span><span>تماشا</span></button>':'<button class="room secondary" onclick="joinRoom('+JSON.stringify(x.code).replace(/</g,'\\u003c')+')"><span>🏠 '+esc(x.code)+' <small style="color:#50b5a4">· در انتظار بازیکن</small></span><span>'+x.count+'/'+x.max+' نفر</span></button>').join(''):'<div class="status">اتاق فعالی نیست؛ اولین اتاق را بساز!</div>';}
+function renderRooms(){if(!dir)return;const all=Object.values(dir.presenceState()).flat(),map=new Map();all.forEach(x=>{if(x.code)map.set(x.code,x);});const rooms=[...map.values()];$('rooms').innerHTML=rooms.length?rooms.map(x=>x.status==='playing'?'<button class="room secondary" onclick="spectateRoom('+JSON.stringify(x.code).replace(/</g,'\\u003c')+')"><span>👁️ '+esc(x.code)+'<small>در حال بازی · تماشای مسابقه</small></span><span>تماشا</span></button>':'<button class="room secondary" onclick="joinRoom('+JSON.stringify(x.code).replace(/</g,'\\u003c')+')"><span>🏠 '+esc(x.code)+'<small>در انتظار بازیکن · '+(Number(x.count)||1)+' از '+(Number(x.max)||2)+' نفر</small></span><span>ورود به اتاق</span></button>').join(''):'<div class="status">اتاق فعالی نیست؛ اولین اتاق را بساز!</div>';}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refreshRooms(){try{await ensureDir();renderRooms();}catch(e){$('rooms').textContent=e.message;}}
 let roomPresenceReady=false;async function makeRoomChannel(code){roomPresenceReady=false;room=sb.channel('chess-room:'+encodeURIComponent(code),{config:{presence:{key:me.id},broadcast:{self:false}}});room.on('presence',{event:'sync'},()=>{roomPresenceReady=true;syncPlayers();});room.on('presence',{event:'join'},syncPlayers);room.on('presence',{event:'leave'},syncPlayers);room.on('broadcast',{event:'game'},({payload})=>receive(payload));await sub(room);if(!roomPresenceReady)await new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('فهرست اعضای اتاق دریافت نشد؛ دوباره تلاش کن.')),7000);const check=()=>{if(roomPresenceReady){clearTimeout(t);ok();}else setTimeout(check,100);};check();});}
@@ -69,8 +188,8 @@ async function leaveRoom(){try{if(room){if(!isSpectator)await room.untrack();awa
 async function startOnlineGame(){await chessReady;if(!isHost)return;configureFromLobby();if(players.length<cfg.count){$('lobbyStatus').textContent='هنوز همه بازیکنان وارد نشده‌اند.';return;}const colors=['#f5f0e6','#e65d4f','#50b5a4','#d6bd4b'];players=players.slice(0,cfg.count).map((p,i)=>({...p,color:p.color||colors[i]}));turn=0;timers=Array(cfg.count).fill(cfg.time*60);mode='online';isSpectator=false;$('spectatorBadge').classList.add('hidden');$('undoBtn').classList.remove('hidden');ended=false;if(cfg.count===2){game=new ChessClass();variant=null;}else createVariantBoard(cfg.count,cfg.map);applyColors(cfg.light,cfg.dark,cfg.bg,players[0].color,players[1]?.color);show('game');if(cfg.count===2)renderBoard();else renderVariant();startClock();broadcast({type:'start',cfg,players,fen:game?.fen()||null,variant,turn,timers});if(dir)dir.track({code:roomCode,count:players.length,max:cfg.count,host:me.name,status:'playing'});}
 function receiveMove(){ }
 function startOnline(){ }
-function savePlayerName(){const name=$('playerNameInput').value.trim();if(!name){$('playerNameInput').focus();return;}me.name=name.slice(0,24);try{localStorage.setItem('snakePlayerName',me.name);}catch(e){}show('home');}
-function setupName(){let saved='';try{saved=(localStorage.getItem('snakePlayerName')||'').trim();}catch(e){}if(saved){me.name=saved.slice(0,24);show('home');}else{$('playerNameInput').value='';show('nameSetup');}}
+function savePlayerName(){const name=$('playerNameInput').value.trim();if(!name){$('playerNameInput').focus();return;}me.name=name.slice(0,24);try{localStorage.setItem('snakePlayerName',me.name);}catch(e){}$('homePlayerName').textContent=me.name;show('home');}
+function setupName(){let saved='';try{saved=(localStorage.getItem('snakePlayerName')||'').trim();}catch(e){}if(saved){me.name=saved.slice(0,24);$('homePlayerName').textContent=me.name;show('home');}else{$('playerNameInput').value='';show('nameSetup');}}
 setupName();$('playerNameInput').addEventListener('keydown',e=>{if(e.key==='Enter')savePlayerName();});$('playerCount').addEventListener('change',toggleMapChoice);toggleMapChoice();toggleLobbyMap();
 const oldShow=show;window.show=function(id){oldShow(id);if(id==='multiMenu')refreshRooms();};
 window.addEventListener('beforeunload',()=>{if(room)room.untrack();if(dir)dir.untrack();});
