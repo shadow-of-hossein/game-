@@ -278,7 +278,7 @@ body.fullscreen-game .gear-icon{display:none}
     <div class="refresh-actions"><button class="secondary" onclick="closeRefreshAdmin()">بستن</button></div>
   </div>
 </div>
-<div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div><button id="globalChatButton" onclick="openChat()">💬 چت جمعی</button>
+<div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div>
 
 <!-- PLAYER NAME -->
 <div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
@@ -302,7 +302,7 @@ body.fullscreen-game .gear-icon{display:none}
   <div class="game-soon">🪜 مار و پله <span>به زودی</span></div>
   <div class="game-soon">🎲 منچ <span>به زودی</span></div>
   <div class="game-soon">🃏 پاسور <span>به زودی</span></div>
-  <button class="secondary" onclick="openChat()" style="width:100%;margin-top:12px;">💬 چت جمعی</button><button class="secondary" onclick="goScreen('nameSetup')" style="width:100%;margin-top:8px;">بازگشت</button>
+  <button class="secondary" onclick="goScreen('nameSetup')" style="width:100%;margin-top:8px;">بازگشت</button>
 </div></div>
 <div class="screen" id="chatScreen"><div class="card" style="width:min(560px,100%);"><h2>💬 چت جمعی مازی</h2><p style="color:#aaa;text-align:center;font-size:.8rem">پیام‌ها برای همهٔ کاربران آنلاین بازی نمایش داده می‌شود.</p><div id="chatOnlineCount" class="status-badge ok">کاربران آنلاین: ۰</div><div id="chatMessages" style="height:48vh;min-height:220px;overflow-y:auto;background:#07131d;border:1px solid #345;border-radius:16px;padding:10px;margin:10px 0;"></div><div style="display:flex;gap:8px;"><input id="chatInput" maxlength="300" placeholder="پیامت رو بنویس..." style="flex:1;min-width:0"><button class="primary" onclick="sendChatMessage()" style="width:auto">ارسال</button></div><button class="secondary" onclick="closeChat()" style="width:100%;margin-top:10px;">بازگشت</button></div></div>
 
@@ -2364,6 +2364,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.20</div>
+<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.21</div>
 </body>
 </html>
