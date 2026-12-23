@@ -195,11 +195,11 @@ function renderRooms(){
   all.forEach(x=>{if(x?.roomCode&&x?.roomName)map.set(x.roomCode,x);});
   const rooms=[...map.values()];
   $('rooms').innerHTML=rooms.length?rooms.map(x=>{
-    const code=JSON.stringify(String(x.roomCode)).replace(/</g,'\\u003c');
+    const safeCode=encodeURIComponent(String(x.roomCode)).replace(/'/g,'%27');
     const count=Math.max(1,Number(x.playerCount)||1),max=Math.max(2,Number(x.maxPlayers)||MAX_PLAYERS);
-    if(x.status==='playing')return '<button class="room secondary" onclick="spectateRoom('+code+')"><span>👁️ '+esc(x.roomName)+'<small>در حال بازی · تماشای مسابقه</small></span><span>تماشا</span></button>';
+    if(x.status==='playing')return '<button class="room secondary" onclick="spectateRoom(decodeURIComponent(\''+safeCode+'\'))"><span>👁️ '+esc(x.roomName)+'<small>در حال بازی · تماشای مسابقه</small></span><span>تماشا</span></button>';
     const full=count>=max;
-    return '<button class="room secondary" '+(full?'disabled':'onclick="joinRoom('+code+')"')+'><span>🏠 '+esc(x.roomName)+'<small>در انتظار بازیکن · '+count+' از '+max+' نفر</small></span><span>'+(full?'تکمیل':'ورود به اتاق')+'</span></button>';
+    return '<button class="room secondary" '+(full?'disabled':'onclick="joinRoom(decodeURIComponent(\''+safeCode+'\'))"')+'><span>🏠 '+esc(x.roomName)+'<small>در انتظار بازیکن · '+count+' از '+max+' نفر</small></span><span>'+(full?'تکمیل':'ورود به اتاق')+'</span></button>';
   }).join(''):'<div class="status">اتاق فعالی نیست؛ اولین اتاق را بساز!</div>';
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
