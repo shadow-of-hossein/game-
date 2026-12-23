@@ -2091,7 +2091,7 @@ function maintenanceRenderPlayers(){
     const screenName=String(p.screen||'').replace(/[<>]/g,'').slice(0,30);
     const displayName=(p.name&&p.name!=='بازیکن'&&p.name!=='بازدیدکننده')?p.name:'بازدیدکننده '+String(p.id||'').slice(-4);
     const watching=p.isSpectator||p.watchingGame;
-    const activity=watching?'👁️ در حال تماشای '+(p.watchingGame||'بازی')+(p.watchingRoom?' · اتاق '+p.watchingRoom:''):(p.active?'🎮 در حال بازی':'🟡 در منو');
+    const activity=p.activity||(watching?'👁️ در حال تماشای '+(p.watchingGame||'بازی')+(p.watchingRoom?' · اتاق '+p.watchingRoom:''):(p.active?'🎮 در حال بازی':'🟡 در منو'));
     return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid '+(watching?'#5b9b9b':'#3c6170')+';border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(displayName)+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+activity+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
   }).join('');
 }
@@ -2122,7 +2122,12 @@ async function maintenanceTrack(){
   const chessSpectator=!!maintenanceChessSpectator;
   const watchingGame=localSpectator?'بازی مار':(chessSpectator?'شطرنج':'');
   const watchingRoom=localSpectator?(state.roomCode||''):(chessSpectator?maintenanceChessRoom:'');
-  const presence={name:(typeof state!=='undefined'&&state.myName&&state.myName!=='بازیکن')?state.myName:'بازدیدکننده',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown',isSpectator:!!(localSpectator||chessSpectator),watchingGame,watchingRoom};
+  const screen=(typeof state!=='undefined'&&state.screen)||'unknown';
+  const playing=maintenanceIsPlaying();
+  const playingGame=maintenanceChessActive?'شطرنج':(screen==='gameScreen'?'مار':'');
+  const playingRoom=maintenanceChessActive?'':((typeof state!=='undefined'&&state.roomCode)||'');
+  const activity=localSpectator||chessSpectator?'👁️ در حال تماشای '+watchingGame+(watchingRoom?' · اتاق '+watchingRoom:''):playing?'🎮 در حال بازی '+(playingGame||'بازی')+(playingRoom?' · اتاق '+playingRoom:''):screen==='chatScreen'?'💬 در چت':'🟡 در منو';
+  const presence={name:(typeof state!=='undefined'&&state.myName&&state.myName!=='بازیکن')?state.myName:'بازدیدکننده',active:playing,activity,screen,isSpectator:!!(localSpectator||chessSpectator),watchingGame,watchingRoom,playingGame,playingRoom};
   const signature=JSON.stringify(presence);
   if(signature===maintenancePresenceSignature){maintenanceRenderPlayers();return;}
   const tracked={...presence,updatedAt:Date.now()};
@@ -2355,6 +2360,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.16</div>
+<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.17</div>
 </body>
 </html>
