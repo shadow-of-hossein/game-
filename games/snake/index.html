@@ -2051,7 +2051,7 @@ try{
 /* Global refresh coordinator v1: persisted schedule and presence barrier. */
 /* ===== GLOBAL REFRESH CONTROL ===== */
 let maintenanceChannel=null, maintenanceSchedule=null, maintenancePoll=null;
-let maintenanceBusy=false, maintenanceChessActive=false;
+let maintenanceBusy=false, maintenanceChessActive=false, maintenanceChessSpectator=false, maintenanceChessRoom='';
 const maintenanceClientId='site-'+(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));
 function maintenanceIsPlaying(){
   return !!(maintenanceChessActive || (typeof state!=='undefined' && state.screen==='gameScreen' && !state.gameEnded));
@@ -2082,11 +2082,17 @@ function maintenanceRenderPlayers(){
     box.innerHTML='<div class="status-badge wait">هنوز بازیکنی وارد سایت نشده است.</div>';
     return;
   }
-  box.innerHTML=list.map(p=>{
+  const viewers=list.filter(p=>p.isSpectator||p.watchingGame);
+  const watchedGames=[...new Set(viewers.map(p=>p.watchingGame||'بازی نامشخص'))];
+  const watchingSummary=viewers.length?'👁️ در حال تماشای بازی: '+viewers.length+' نفر · '+watchedGames.join('، '):'👁️ در حال حاضر کسی تماشاگر بازی نیست.';
+  const viewerHtml='<div style="background:#172d37;border:1px solid #5b9b9b;border-radius:13px;padding:10px;margin:8px 0"><b>'+escapeHtml(watchingSummary)+'</b>'+(viewers.length?viewers.map(p=>'<div style="color:#cde5e5;margin-top:7px">👁️ '+escapeHtml(p.name||'بازدیدکننده')+' · '+escapeHtml(p.watchingGame||'بازی نامشخص')+(p.watchingRoom?' · اتاق '+escapeHtml(p.watchingRoom):'')+'</div>').join(''):'')+'</div>';
+  box.innerHTML=viewerHtml+list.map(p=>{
     const online=true;
     const screenName=String(p.screen||'').replace(/[<>]/g,'').slice(0,30);
     const displayName=(p.name&&p.name!=='بازیکن'&&p.name!=='بازدیدکننده')?p.name:'بازدیدکننده '+String(p.id||'').slice(-4);
-    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(displayName)+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
+    const watching=p.isSpectator||p.watchingGame;
+    const activity=watching?'👁️ در حال تماشای '+(p.watchingGame||'بازی')+(p.watchingRoom?' · اتاق '+p.watchingRoom:''):(p.active?'🎮 در حال بازی':'🟡 در منو');
+    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid '+(watching?'#5b9b9b':'#3c6170')+';border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(displayName)+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+activity+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
   }).join('');
 }
 async function maintenanceProbePlayers(){
@@ -2112,7 +2118,11 @@ async function maintenanceProbePlayers(){
 }
 let maintenancePresenceSignature='';
 async function maintenanceTrack(){
-  const presence={name:(typeof state!=='undefined'&&state.myName&&state.myName!=='بازیکن')?state.myName:'بازدیدکننده',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown'};
+  const localSpectator=typeof state!=='undefined'&&!!state.isSpectator;
+  const chessSpectator=!!maintenanceChessSpectator;
+  const watchingGame=localSpectator?'بازی مار':(chessSpectator?'شطرنج':'');
+  const watchingRoom=localSpectator?(state.roomCode||''):(chessSpectator?maintenanceChessRoom:'');
+  const presence={name:(typeof state!=='undefined'&&state.myName&&state.myName!=='بازیکن')?state.myName:'بازدیدکننده',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown',isSpectator:!!(localSpectator||chessSpectator),watchingGame,watchingRoom};
   const signature=JSON.stringify(presence);
   if(signature===maintenancePresenceSignature){maintenanceRenderPlayers();return;}
   const tracked={...presence,updatedAt:Date.now()};
@@ -2127,6 +2137,11 @@ function maintenanceSetChessActive(active){
   maintenanceChessActive=!!active;
   maintenanceTrack();
   maintenanceCheck();
+}
+function maintenanceSetChessSpectator(active,roomCode=''){
+  maintenanceChessSpectator=!!active;
+  maintenanceChessRoom=active?String(roomCode||'').slice(0,60):'';
+  maintenanceTrack();
 }
 function maintenanceShowStatus(){
   const box=document.getElementById('refreshCurrentSchedule');
@@ -2328,9 +2343,11 @@ async function initGlobalRefresh(){
     maintenancePoll=setInterval(()=>{maintenanceLoadSchedule();maintenanceRenderPlayers();},30000);
     if(maintenancePingTimer)clearInterval(maintenancePingTimer);
     maintenancePingTimer=setInterval(maintenanceProbePlayers,10000);
+    setInterval(maintenanceTrack,4000);
     window.addEventListener('message',e=>{
       if(e.data&&e.data.type==='mazzy-game-state')maintenanceSetChessActive(!!e.data.active);
-      if(e.data==='mazzy-back')maintenanceSetChessActive(false);
+      if(e.data&&e.data.type==='mazzy-spectator-state')maintenanceSetChessSpectator(!!e.data.active,e.data.room||'');
+      if(e.data==='mazzy-back'){maintenanceSetChessActive(false);maintenanceSetChessSpectator(false);}
     });
   }catch(e){console.warn('سامانهٔ رفرش سراسری فعال نشد:',e);}
 }
