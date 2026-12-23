@@ -237,7 +237,7 @@ async function makeRoomChannel(code){
   await sub(room);
 }
 async function createRoom(){
-  roomCode=$('roomName').value.trim().normalize('NFC').replace(/\\s+/g,' ').slice(0,40);
+  roomCode=$('roomName').value.trim().normalize('NFC').replace(/\s+/g,' ').slice(0,40);
   if(!roomCode){$('hostStatus').textContent='نام اتاق را وارد کن.';return;}
   $('hostStatus').textContent='در حال ساخت اتاق...';
   try{
@@ -262,7 +262,7 @@ async function createRoom(){
   }
 }
 async function joinRoom(code){
-  roomCode=String(code||'').trim().normalize('NFC').replace(/\\s+/g,' ').slice(0,40);
+  roomCode=String(code||'').trim().normalize('NFC').replace(/\s+/g,' ').slice(0,40);
   if(!roomCode){$('multiStatus').textContent='کد اتاق معتبر نیست.';return;}
   $('multiStatus').textContent='در حال اتصال به اتاق '+roomCode+'...';
   try{
