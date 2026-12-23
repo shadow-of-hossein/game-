@@ -1979,6 +1979,7 @@ try{
   if(savedName){state.myName=savedName.slice(0,24);document.getElementById('playerNameInput').value=state.myName;goScreen('gameLibrary');ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));}
 }catch(e){}
 
+/* Global refresh coordinator v1: persisted schedule and presence barrier. */
 /* ===== GLOBAL REFRESH CONTROL ===== */
 let maintenanceChannel=null, maintenanceSchedule=null, maintenancePoll=null;
 let maintenanceBusy=false, maintenanceChessActive=false;
