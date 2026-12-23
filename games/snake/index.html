@@ -125,8 +125,8 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   box-shadow: 0 4px 12px rgba(0,0,0,0.6);
 }
 .gear-icon:active { transform: scale(0.9) rotate(45deg); }
-#manualRefreshButton,#adminRefreshButton{position:fixed;right:12px;top:12px;z-index:75;border:1px solid #ffcf65;border-radius:22px;padding:9px 13px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;font-family:inherit}
-#adminRefreshButton{top:58px;background:#283344;color:#ffe4a3;border-color:#a88b4c}
+#manualRefreshButton{position:fixed;right:12px;top:12px;z-index:75;border:1px solid #ffcf65;border-radius:22px;padding:10px 15px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;font-family:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#manualRefreshButton.pressing{filter:brightness(1.2);transform:scale(.97)}
 #refreshAdminModal{position:fixed;inset:0;z-index:100000;background:#000d;display:none;align-items:center;justify-content:center;padding:16px}
 #refreshAdminModal.active{display:flex}
 #refreshAdminCard{width:min(420px,100%);background:#101d29;border:2px solid #ffd966;border-radius:24px;padding:20px;box-shadow:0 18px 50px #000}
@@ -239,8 +239,7 @@ body.fullscreen-game .gear-icon{display:none}
 </head>
 <body>
 
-<button id="manualRefreshButton" onclick="manualFullRefresh()">↻ رفرش</button>
-<button id="adminRefreshButton" onclick="openRefreshAdmin()">📌 PIN</button>
+<button id="manualRefreshButton" type="button" aria-label="رفرش اتصال؛ نگه‌داشتن پنج‌ثانیه‌ای برای تنظیمات" onpointerdown="refreshButtonDown(event)" onpointerup="refreshButtonUp(event)" onpointercancel="refreshButtonCancel()" oncontextmenu="return false">↻ رفرش اتصال</button>
 <div id="refreshPendingNotice">⏳ رفرش سراسری در انتظار پایان بازی‌های فعال است.</div>
 <div id="refreshAdminModal">
   <div id="refreshAdminCard">
@@ -251,7 +250,16 @@ body.fullscreen-game .gear-icon{display:none}
       <button class="primary" style="margin-top:8px" onclick="verifyRefreshAdmin()">ورود</button>
     </div>
     <div id="refreshSettingsStage" class="hidden">
-      <p style="color:#cbd5df;font-size:.84rem;text-align:center">فاصلهٔ رفرش خودکار برای همهٔ کاربران (دقیقه)</p>
+      <h4 style="color:#ffdc83">🛠 تعمیر و بررسی اتصال</h4>
+      <button class="primary" onclick="repairSystemConnections()">🔧 بررسی و بازسازی اتصال‌های مازی</button>
+      <div id="systemConnectionStatus" class="status-badge" style="margin:8px 0">وضعیت اتصال هنوز بررسی نشده است.</div>
+      <h4 style="color:#ffdc83;margin-top:16px">👥 کاربران متصل</h4>
+      <div id="maintenancePlayersSummary" style="font-size:.8rem;color:#cbd5df;margin:6px 0">در حال دریافت فهرست کاربران...</div>
+      <div id="maintenancePlayersList" style="max-height:230px;overflow:auto"></div>
+      <p style="font-size:.72rem;color:#9eabb8">IP کاربران از این نسخه دریافت یا ذخیره نمی‌شود.</p>
+      <hr style="border-color:#344454;margin:14px 0">
+      <h4 style="color:#ffdc83">⏱ رفرش هماهنگ همه کاربران</h4>
+      <p style="color:#cbd5df;font-size:.84rem;text-align:center">فاصلهٔ رفرش خودکار (دقیقه)</p>
       <input id="refreshEveryMinutes" type="number" min="1" max="10080" step="1" value="60">
       <div id="refreshCurrentSchedule" style="font-size:.8rem;color:#b9c8d6;text-align:center;margin:8px 0">وضعیت زمان‌بندی در حال دریافت...</div>
       <button class="primary" onclick="saveGlobalRefresh()">فعال‌سازی زمان‌بندی</button>
@@ -1987,9 +1995,45 @@ const maintenanceClientId='site-'+(crypto.randomUUID?crypto.randomUUID():String(
 function maintenanceIsPlaying(){
   return !!(maintenanceChessActive || (typeof state!=='undefined' && state.screen==='gameScreen' && !state.gameEnded));
 }
+const maintenancePings=new Map();
+let maintenancePingTimer=null;
+function maintenanceRenderPlayers(){
+  const box=document.getElementById('maintenancePlayersList');
+  const summary=document.getElementById('maintenancePlayersSummary');
+  if(!box||!maintenanceChannel)return;
+  const players=Object.values(maintenanceChannel.presenceState()).flat().filter(p=>p&&p.id);
+  if(summary)summary.textContent='تعداد اتصال‌های فعال: '+players.length;
+  if(!players.length){box.innerHTML='<div class="status-badge">فعلاً کاربر متصلی وجود ندارد.</div>';return;}
+  box.innerHTML=players.map(p=>{
+    const ping=maintenancePings.get(p.id);
+    const online=Date.now()-(Number(p.updatedAt)||0)<20000;
+    return '<div style="background:#172737;border:1px solid #34495c;border-radius:12px;padding:9px;margin:6px 0;font-size:.8rem"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><div style="color:#bdcbd8;margin-top:4px">'+(p.active?'🎮 داخل بازی':'🟡 خارج از بازی')+' · '+(online?'🟢 متصل':'🟠 وضعیت نامشخص')+'</div><div style="color:#bdcbd8">Ping: '+(ping===undefined||ping===null?'در حال اندازه‌گیری...':ping+' ms')+' · IP: در دسترس نیست</div></div>';
+  }).join('');
+}
+async function maintenanceProbePlayers(){
+  if(!maintenanceChannel)return;
+  const players=Object.values(maintenanceChannel.presenceState()).flat().filter(p=>p&&p.id&&p.id!==maintenanceClientId);
+  for(const p of players){
+    const probeId=crypto.randomUUID(),started=performance.now();
+    const response=new Promise(resolve=>{
+      const handler=({payload})=>{
+        if(payload?.kind==='admin-pong'&&payload.to===maintenanceClientId&&payload.probeId===probeId){
+          maintenanceChannel.off('broadcast',{event:'admin-ping'},handler);
+          resolve(Math.round(performance.now()-started));
+        }
+      };
+      maintenanceChannel.on('broadcast',{event:'admin-ping'},handler);
+      setTimeout(()=>{maintenanceChannel.off('broadcast',{event:'admin-ping'},handler);resolve(null);},1800);
+    });
+    try{await maintenanceChannel.send({type:'broadcast',event:'admin-ping',payload:{kind:'admin-ping',to:p.id,from:maintenanceClientId,probeId}});}catch(e){}
+    const ping=await response;
+    if(ping!==null)maintenancePings.set(p.id,ping);else maintenancePings.delete(p.id);
+  }
+  maintenanceRenderPlayers();
+}
 async function maintenanceTrack(){
   if(!maintenanceChannel)return;
-  try{await maintenanceChannel.track({id:maintenanceClientId,active:maintenanceIsPlaying(),updatedAt:Date.now()});}catch(e){console.warn('Maintenance presence:',e);}
+  try{await maintenanceChannel.track({id:maintenanceClientId,name:state?.myName||'بازیکن',active:maintenanceIsPlaying(),screen:state?.screen||'unknown',updatedAt:Date.now()});}catch(e){console.warn('Maintenance presence:',e);}
 }
 function maintenanceSetChessActive(active){
   maintenanceChessActive=!!active;
@@ -2042,8 +2086,42 @@ function maintenanceCheck(){
     }
   }).catch(e=>console.warn('هماهنگی رفرش ناموفق بود:',e)).finally(()=>{maintenanceBusy=false;});
 }
-function manualFullRefresh(){
-  if(confirm('کل صفحهٔ مازی از ابتدا بارگذاری شود؟'))location.reload();
+let refreshHoldTimer=null,refreshHoldTriggered=false,refreshHoldStarted=0;
+function refreshButtonDown(event){
+  if(event.button!==undefined&&event.button!==0)return;
+  refreshHoldTriggered=false;refreshHoldStarted=Date.now();
+  document.getElementById('manualRefreshButton')?.classList.add('pressing');
+  refreshHoldTimer=setTimeout(()=>{
+    refreshHoldTriggered=true;
+    document.getElementById('manualRefreshButton')?.classList.remove('pressing');
+    openRefreshAdmin();
+  },5000);
+}
+function refreshButtonUp(){
+  if(refreshHoldTimer){clearTimeout(refreshHoldTimer);refreshHoldTimer=null;}
+  document.getElementById('manualRefreshButton')?.classList.remove('pressing');
+  if(!refreshHoldTriggered&&Date.now()-refreshHoldStarted<5000)repairSystemConnections();
+}
+function refreshButtonCancel(){
+  if(refreshHoldTimer){clearTimeout(refreshHoldTimer);refreshHoldTimer=null;}
+  document.getElementById('manualRefreshButton')?.classList.remove('pressing');
+}
+async function repairSystemConnections(){
+  const status=document.getElementById('systemConnectionStatus');
+  if(status)status.textContent='در حال بررسی سرویس‌ها و بازسازی اتصال مدیریت...';
+  try{
+    if(globalPingTimer){clearInterval(globalPingTimer);globalPingTimer=null;}
+    if(globalPingTimeout){clearTimeout(globalPingTimeout);globalPingTimeout=null;}
+    globalPingValue=null;
+    if(globalChannel){try{await sb().removeChannel(globalChannel);}catch(e){}globalChannel=null;}
+    if(maintenancePoll){clearInterval(maintenancePoll);maintenancePoll=null;}
+    if(maintenancePingTimer){clearInterval(maintenancePingTimer);maintenancePingTimer=null;}
+    if(maintenanceChannel){try{await sb().removeChannel(maintenanceChannel);}catch(e){}maintenanceChannel=null;}
+    await ensureGlobalChannel();
+    await initGlobalRefresh();
+    const online=globalChannel?.state==='joined'&&maintenanceChannel?.state==='joined';
+    if(status)status.textContent=online?'✅ اتصال چت، حضور و هماهنگی رفرش برقرار شد.':'⚠️ بخشی از سرویس‌ها هنوز متصل نیستند.';
+  }catch(e){if(status)status.textContent='❌ بازسازی اتصال ناموفق بود: '+(e.message||e);}
 }
 function openRefreshAdmin(){
   const modal=document.getElementById('refreshAdminModal');
@@ -2096,9 +2174,14 @@ async function cancelGlobalRefresh(){
 async function initGlobalRefresh(){
   try{
     maintenanceChannel=sb().channel('mazzy-global-refresh-clients',{config:{presence:{key:maintenanceClientId},broadcast:{self:false}}});
-    maintenanceChannel.on('presence',{event:'sync'},()=>{maintenanceTrack();maintenanceCheck();});
-    maintenanceChannel.on('presence',{event:'join'},maintenanceCheck);
-    maintenanceChannel.on('presence',{event:'leave'},maintenanceCheck);
+    maintenanceChannel.on('presence',{event:'sync'},()=>{maintenanceTrack();maintenanceCheck();maintenanceRenderPlayers();});
+    maintenanceChannel.on('presence',{event:'join'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
+    maintenanceChannel.on('presence',{event:'leave'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
+    maintenanceChannel.on('broadcast',{event:'admin-ping'},async({payload})=>{
+      if(payload?.kind==='admin-ping'&&payload.to===maintenanceClientId){
+        try{await maintenanceChannel.send({type:'broadcast',event:'admin-ping',payload:{kind:'admin-pong',to:payload.from,probeId:payload.probeId}});}catch(e){}
+      }
+    });
     maintenanceChannel.on('broadcast',{event:'refresh-now'},()=>location.reload());
     maintenanceChannel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'site_control',filter:'singleton=eq.true'},({new:row})=>{
       maintenanceSchedule=row;
@@ -2109,8 +2192,11 @@ async function initGlobalRefresh(){
     window.__mazzyMaintenanceReady=true;
     await maintenanceTrack();
     await maintenanceLoadSchedule();
+    maintenanceRenderPlayers();
     if(maintenancePoll)clearInterval(maintenancePoll);
-    maintenancePoll=setInterval(maintenanceLoadSchedule,15000);
+    maintenancePoll=setInterval(()=>{maintenanceTrack();maintenanceLoadSchedule();maintenanceRenderPlayers();},15000);
+    if(maintenancePingTimer)clearInterval(maintenancePingTimer);
+    maintenancePingTimer=setInterval(maintenanceProbePlayers,10000);
     window.addEventListener('message',e=>{
       if(e.data&&e.data.type==='mazzy-game-state')maintenanceSetChessActive(!!e.data.active);
       if(e.data==='mazzy-back')maintenanceSetChessActive(false);
