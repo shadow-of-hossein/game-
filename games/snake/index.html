@@ -874,7 +874,7 @@ async function ensureGlobalChannel(){
     }
   });
   await subscribeChannel(globalChannel);
-  await globalChannel.track({id:globalUserId,name:state.myName||'بازدیدکننده',joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
+  await globalChannel.track({id:globalUserId,name:state.myName&&state.myName!=='بازیکن'?state.myName:'بازدیدکننده',joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
   globalOnlineCount=Object.values(globalChannel.presenceState()).flat().length;updateGlobalStatsUI();
   await new Promise(resolve=>setTimeout(resolve,300));
   sendGlobalPing();
@@ -2035,7 +2035,8 @@ function maintenanceRenderPlayers(){
   box.innerHTML=list.map(p=>{
     const online=true;
     const screenName=String(p.screen||'').replace(/[<>]/g,'').slice(0,30);
-    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
+    const displayName=(p.name&&p.name!=='بازیکن'&&p.name!=='بازدیدکننده')?p.name:'بازدیدکننده '+String(p.id||'').slice(-4);
+    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(displayName)+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
   }).join('');
 }
 async function maintenanceProbePlayers(){
@@ -2061,7 +2062,7 @@ async function maintenanceProbePlayers(){
 }
 let maintenancePresenceSignature='';
 async function maintenanceTrack(){
-  const presence={name:(typeof state!=='undefined'&&state.myName)||'بازدیدکننده',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown'};
+  const presence={name:(typeof state!=='undefined'&&state.myName&&state.myName!=='بازیکن')?state.myName:'بازدیدکننده',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown'};
   const signature=JSON.stringify(presence);
   if(signature===maintenancePresenceSignature){maintenanceRenderPlayers();return;}
   const tracked={...presence,updatedAt:Date.now()};
