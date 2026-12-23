@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🎮 مازی | دنیای بازی‌ها</title>
+<style>
+* { user-select: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+body {
+  background: #0a1f0a;
+  min-height: 100vh; display: flex; justify-content: center; align-items: center;
+  font-family: 'Segoe UI', 'Vazirmatn', 'Tahoma', sans-serif;
+  margin: 0; padding: 12px; touch-action: none; color: white;
+  transition: background 0.4s;
+}
+.screen { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 900px; gap: 10px; }
+.screen.active { display: flex; }
+.card {
+  background: rgba(15, 20, 30, 0.94); border-radius: 32px; padding: 18px;
+  width: 100%; border: 2px solid #ffd966; box-shadow: 0 20px 40px black;
+  backdrop-filter: blur(10px);
+}
+h1, h2, h3 { color: #ffdd77; margin: 8px 0; text-align: center; }
+h1 { font-size: 1.7rem; } h2 { font-size: 1.3rem; } h3 { font-size: 1rem; }
+input, select {
+  background: #1e2232; border: 2px solid #ffaa55; border-radius: 24px;
+  padding: 9px 14px; color: white; font-weight: bold; font-size: 0.9rem;
+  width: 100%; margin: 4px 0; direction: rtl; outline: none;
+  font-family: inherit; transition: 0.15s;
+}
+input:focus, select:focus { border-color: #ffdd77; box-shadow: 0 0 8px rgba(255,200,80,0.3); }
+input::placeholder { color: #666; }
+input[type="color"] {
+  padding: 2px; width: 50px; height: 36px; border-radius: 12px;
+  cursor: pointer; border: 2px solid #ffaa55;
+}
+button {
+  background: #3a3f5e; border: none; padding: 12px 20px; border-radius: 32px;
+  color: white; font-weight: bold; cursor: pointer; font-size: 0.95rem;
+  transition: 0.15s; font-family: inherit;
+}
+button:active { transform: scale(0.96); }
+button.primary {
+  background: linear-gradient(135deg, #f5a623, #ff8c00);
+  color: #1a1a2e; font-size: 1.05rem; width: 100%; padding: 14px;
+  box-shadow: 0 4px 12px rgba(245,166,35,0.4);
+}
+button.secondary { background: #2c2f3f; }
+button.danger { background: #8a2c2c; }
+button.blue { background: linear-gradient(135deg, #3a7fdf, #2a5fbf); color: white; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin: 6px 0; gap: 8px; background: rgba(0,0,0,0.35);
+  padding: 9px 12px; border-radius: 20px;
+}
+.setting-row label { color: #ffd; font-size: 0.86rem; flex: 1; text-align: right; }
+.setting-row select, .setting-row input[type="number"] { width: 130px; flex: 0 0 auto; margin: 0; padding: 7px 10px; font-size: 0.85rem; }
+.setting-row input[type="color"] { flex: 0 0 auto; }
+.color-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+.color-option {
+  width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.8);
+  cursor: pointer; transition: 0.15s;
+}
+.color-option.selected { transform: scale(1.15); border-color: gold; box-shadow: 0 0 10px gold; }
+#gameCanvas {
+  display: block; margin: 0 auto; border-radius: 20px;
+  box-shadow: 0 0 0 3px #ffcc55, 0 8px 30px rgba(0,0,0,0.6);
+  background: #1e2a1a; touch-action: none;
+}
+.game-header {
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(0,0,0,0.75); padding: 7px 12px; border-radius: 40px;
+  flex-wrap: wrap; gap: 6px; width: 100%;
+  border: 1px solid rgba(255,200,100,0.3);
+}
+.score-item {
+  display: flex; align-items: center; gap: 5px; background: rgba(26,30,44,0.9);
+  padding: 5px 11px; border-radius: 30px; font-weight: bold; font-size: 0.88rem;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.score-color { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 5px rgba(255,255,255,0.4); }
+.timer-display {
+  background: rgba(0,0,0,0.9); padding: 5px 12px; border-radius: 30px;
+  font-family: 'Courier New', monospace; font-size: 1.05rem; font-weight: bold;
+  color: #ffaa44; border: 1px solid rgba(255,170,68,0.4);
+}
+.players-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.player-item {
+  display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.4);
+  padding: 9px 12px; border-radius: 20px;
+}
+.player-dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 6px rgba(255,255,255,0.3); }
+.modal {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.92); backdrop-filter: blur(12px);
+  display: none; justify-content: center; align-items: center;
+  z-index: 100; padding: 16px; overflow-y: auto;
+}
+.modal.active { display: flex; }
+.modal-card {
+  background: #0d1f2d; border-radius: 32px; padding: 20px;
+  max-width: 500px; width: 100%; border: 2px solid #ffd966;
+  max-height: 90vh; overflow-y: auto;
+}
+.status-badge {
+  background: rgba(0,0,0,0.5); padding: 6px 12px; border-radius: 20px;
+  font-size: 0.82rem; text-align: center; margin: 6px 0; min-height: 20px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.status-badge.ok { color: #7f7; border-color: rgba(100,255,100,0.3); }
+.status-badge.err { color: #f77; border-color: rgba(255,100,100,0.3); }
+.status-badge.wait { color: #fa3; border-color: rgba(255,170,50,0.3); }
+.rank-card {
+  background: #0d1f2d; border-radius: 32px; padding: 25px;
+  text-align: center; border: 3px solid gold; max-width: 400px; width: 100%;
+  box-shadow: 0 0 40px rgba(255,215,0,0.3);
+}
+.hidden { display: none !important; }
+.gear-icon {
+  position: fixed; top: 10px; left: 10px; width: 44px; height: 44px;
+  border-radius: 50%; background: linear-gradient(135deg, #f5a623, #ff8c00);
+  border: 2px solid #1a1a2e; display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; cursor: pointer; z-index: 50;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+}
+.gear-icon:active { transform: scale(0.9) rotate(45deg); }
+#refreshActionToast{position:fixed;right:12px;top:62px;z-index:2147483000;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:#142b22ee;color:#eaffef;border:1px solid #6cbd8a;font:12px Tahoma,sans-serif;display:none;pointer-events:none}
+#refreshAdminModal{position:fixed;inset:0;z-index:100000;background:#061019f2;display:none;align-items:flex-start;justify-content:center;padding: max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#refreshAdminModal.active{display:flex}
+#refreshAdminCard{width:min(560px,100%);max-height:calc(100dvh - 28px);margin:auto 0;background:linear-gradient(160deg,#142b35,#0b1722 65%);border:1px solid #d6a94f;border-radius:22px;padding:16px;box-shadow:0 18px 50px #000;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#refreshAdminCard h3{color:#ffdc83;text-align:center;margin:4px 0 14px;position:sticky;top:-16px;background:#142b35;padding:10px 0;z-index:2;border-bottom:1px solid #344454}
+#refreshAdminCard h4{margin:18px 0 8px;padding:9px 11px;background:#203744;border-right:3px solid #f5b84b;border-radius:10px}
+#refreshAdminCard .refresh-actions{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:#101d29;padding:10px 0 2px}
+#refreshAdminCard .refresh-actions button{flex:1}
+#refreshAdminStatus{font-size:.82rem;min-height:22px;text-align:center;color:#ffd27a;margin-top:10px}
+#maintenancePlayersList{max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px}
+#maintenancePlayersList:empty{display:none}
+#refreshPendingNotice{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:80;background:#4b3514;color:#fff0c2;border:1px solid #e8b64e;border-radius:20px;padding:8px 14px;font-size:.8rem;display:none;max-width:92vw;text-align:center}
+#globalChatButton{position:fixed;right:12px;bottom:12px;z-index:60;border:1px solid #ffcf65;border-radius:24px;padding:11px 16px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;cursor:pointer}
+#globalChatButton:active{transform:scale(.96)}
+.feature-item {
+  background: rgba(0,0,0,0.35); padding: 10px 12px; border-radius: 18px;
+  margin: 6px 0; display: flex; align-items: center; gap: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.feature-item input[type="checkbox"] {
+  width: 20px; height: 20px; flex-shrink: 0; cursor: pointer;
+  accent-color: #f5a623;
+}
+.feature-item .info { flex: 1; }
+.feature-item .info .title { font-weight: bold; color: #ffd; font-size: 0.9rem; }
+.feature-item .info .desc { font-size: 0.75rem; color: #aaa; margin-top: 2px; line-height: 1.4; }
+.section-title {
+  color: #ffaa44; font-size: 0.8rem; margin: 10px 0 4px;
+  padding-right: 8px; border-right: 3px solid #ffaa44;
+}
+/* === FIX: اسکرول صفحه و دیده شدن دکمه‌ها === */
+body {
+  align-items: flex-start !important;
+  justify-content: center;
+  touch-action: pan-y !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  height: auto !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 12px 12px 40px 12px !important;
+  padding-top: 64px !important;
+}
+.screen { padding-bottom: 20px; max-width: 100%; }
+.card { margin-bottom: 20px; max-height: none !important; }
+@media (max-height: 700px) {
+  .setting-row { padding: 7px 10px; margin: 4px 0; }
+  .setting-row label { font-size: 0.8rem; }
+  input, select { padding: 7px 10px; font-size: 0.8rem; }
+  .card { padding: 14px; }
+  h2 { font-size: 1.15rem; }
+}
+.modal-card { max-height: 85vh !important; overflow-y: auto !important; }
+.gear-icon { position: fixed !important; top: 12px !important; left: 12px !important; }
+/* === FULLSCREEN GAME MODE === */
+body.fullscreen-game {
+  padding: 4px !important;
+  padding-top: 4px !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  touch-action: none !important;
+}
+body.fullscreen-game .screen {
+  max-width: 100vw;
+  gap: 4px;
+  padding-bottom: 0;
+  height: auto;
+}
+body.fullscreen-game .game-header {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  border-radius: 16px;
+}
+body.fullscreen-game .score-item {
+  padding: 3px 8px;
+  font-size: 0.75rem;
+}
+body.fullscreen-game .timer-display {
+  padding: 3px 8px;
+  font-size: 0.85rem;
+}
+body.fullscreen-game #gameCanvas {
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #ffcc55;
+  touch-action: none !important;
+}
+body.fullscreen-game #gameScreen > .danger {
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  margin-top: 4px;
+}
+body.fullscreen-game .gear-icon { display: none; }
+body.fullscreen-game #manualRefreshButton { display:none !important; }
+ 
+.game-soon,.game-building{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:13px 15px;border-radius:18px;font-weight:bold}\n.game-soon{background:#282b36;color:#858995;opacity:.78}\n.game-building{background:#3a171b;color:#ffe8e8;border:1px solid #d94b55;animation:buildingPulse 1.6s ease-in-out infinite}\n.game-building span{font-size:.72rem;background:#b52f3c;color:#fff;border-radius:20px;padding:5px 9px}\n@keyframes buildingPulse{0%,100%{box-shadow:0 0 0 0 #e0445540}50%{box-shadow:0 0 0 5px #e0445518}}\n.game-ready{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;padding:13px 15px;border:1px solid #65b98b;border-radius:18px;background:#183c30;color:#f4fff8;font-weight:bold;font-family:inherit;font-size:1rem;text-align:right;cursor:pointer}\n.game-ready span{font-size:.72rem;background:#286347;color:#d7ffe6;border-radius:20px;padding:5px 9px}
+.game-soon span{font-size:.72rem;background:#444956;color:#c3c6ce;border-radius:20px;padding:5px 9px}
+#gameExitTop{padding:5px 10px;font-size:.75rem;border-radius:14px}
+body.fullscreen-game{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
+body.fullscreen-game #gameScreen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;gap:0;padding:0;display:flex;align-items:stretch;overflow:hidden}
+body.fullscreen-game .game-header{position:absolute;z-index:5;top:max(6px,env(safe-area-inset-top));left:8px;right:8px;height:40px;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:3px 7px;background:#101722f5;border:1px solid #ffd966;border-radius:13px;overflow:hidden}
+body.fullscreen-game #scoresContainer{flex:1;min-width:0;overflow:hidden;flex-wrap:nowrap!important}
+body.fullscreen-game #gameCanvas{position:absolute;left:8px;top:52px;width:calc(100vw - 16px)!important;height:calc(100dvh - 160px)!important;max-width:none;max-height:none;border-radius:12px;box-shadow:0 0 0 1px #ffcc55;touch-action:none!important}
+body.fullscreen-game #powerHud{position:absolute;z-index:6;left:8px;right:8px;bottom:50px;width:auto;margin:0!important;min-height:44px;background:#101722f2;border:1px solid #ffffff20;border-radius:12px}
+body.fullscreen-game #powerUseBtn{width:44px!important;height:44px!important}
+body.fullscreen-game #emoteBar{position:absolute;z-index:6;left:8px;right:8px;bottom:max(5px,env(safe-area-inset-bottom));margin:0!important;gap:4px;justify-content:center;overflow-x:auto}
+body.fullscreen-game #emoteBar button{padding:5px 8px;font-size:1rem}
+body.fullscreen-game #gameScreen>.danger{display:none}
+body.fullscreen-game .gear-icon{display:none}
+#gameLibrary button.primary {
+  display: block;
+  margin: 8px 0;
+}
+ .footer{text-align:center;color:#829187;font-size:.74rem;margin:16px}
+</style>
+</head>
+<body>
+
+
+<div id="refreshActionToast" role="status" aria-live="polite"></div>
+<div id="refreshPendingNotice">⏳ رفرش سراسری در انتظار پایان بازی‌های فعال است.</div>
+<div id="refreshAdminModal">
+  <div id="refreshAdminCard">
+    <h3>📌 مدیریت رفرش مازی</h3>
+    <div id="refreshPinStage">
+      <p style="color:#cbd5df;text-align:center;font-size:.85rem">برای ورود، رمز مدیریت را وارد کن.</p>
+      <input id="refreshAdminPin" type="password" placeholder="رمز PIN" autocomplete="off">
+      <button class="primary" style="margin-top:8px" onclick="verifyRefreshAdmin()">ورود</button>
+    </div>
+    <div id="refreshSettingsStage" class="hidden">
+      <h4 style="color:#ffdc83">🛠 تعمیر و بررسی اتصال</h4>
+      <button class="primary" onclick="repairSystemConnections()">🔧 بررسی و بازسازی اتصال‌های مازی</button>
+      <div id="systemConnectionStatus" class="status-badge" style="margin:8px 0">وضعیت اتصال هنوز بررسی نشده است.</div>
+      <h4 style="color:#ffdc83;margin-top:16px">👥 کاربران متصل</h4>
+      <div id="maintenancePlayersSummary" style="font-size:.8rem;color:#cbd5df;margin:6px 0">در حال دریافت فهرست کاربران...</div>
+      <div id="maintenancePlayersList" style="max-height:230px;overflow:auto"></div>
+      <p style="font-size:.72rem;color:#9eabb8">IP کاربران از این نسخه دریافت یا ذخیره نمی‌شود.</p>
+      <hr style="border-color:#344454;margin:14px 0">
+      <h4 style="color:#ffdc83">🔐 تغییر رمز مدیریت</h4>
+      <p style="color:#cbd5df;font-size:.8rem">رمز فعلی برای تأیید استفاده می‌شود؛ رمز جدید حداقل ۸ نویسه باشد.</p>
+      <input id="refreshNewPin" type="password" minlength="8" maxlength="64" placeholder="رمز جدید" autocomplete="new-password">
+      <input id="refreshNewPinConfirm" type="password" minlength="8" maxlength="64" placeholder="تکرار رمز جدید" autocomplete="new-password">
+      <button class="primary" onclick="changeGlobalPin()">ذخیره رمز جدید</button>
+      <hr style="border-color:#344454;margin:14px 0">
+      <h4 style="color:#ffdc83">⏱ رفرش هماهنگ همه کاربران</h4>
+      <p style="color:#cbd5df;font-size:.84rem;text-align:center">فاصلهٔ رفرش خودکار (دقیقه)</p>
+      <input id="refreshEveryMinutes" type="number" min="1" max="10080" step="1" value="60">
+      <div id="refreshCurrentSchedule" style="font-size:.8rem;color:#b9c8d6;text-align:center;margin:8px 0">وضعیت زمان‌بندی در حال دریافت...</div>
+      <button class="primary" onclick="saveGlobalRefresh()">فعال‌سازی زمان‌بندی</button>
+      <button class="secondary" onclick="cancelGlobalRefresh()" style="width:100%;margin-top:8px">لغو زمان‌بندی</button>
+    </div>
+    <div id="refreshAdminStatus"></div>
+    <div class="refresh-actions"><button class="secondary" onclick="closeRefreshAdmin()">بستن</button></div>
+  </div>
+</div>
+<div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div>
+
+<!-- PLAYER NAME -->
+<div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
+
+<!-- MAIN MENU -->
+<div class="screen" id="mainMenu">
+  <div class="card" style="text-align:center;">
+    <h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1>
+    <p style="color:#889; margin:8px 0 18px; font-size:0.9rem;">بازی نوستالژی با قابلیت‌های ویژه</p>
+    <button class="primary" onclick="goScreen('singleSetup')">🎮 تک‌نفره</button>
+    <div style="height:8px;"></div>
+    <button class="primary blue" onclick="goScreen('multiMenu')">🌐 چندنفره</button>
+    <div style="height:8px;"></div><button class="secondary" onclick="goScreen('gameLibrary')">🕹️ لیست بازی‌ها</button>
+  </div>
+</div>
+<div class="screen" id="gameLibrary"><div class="card" style="text-align:center;">
+  <h2>🕹️ لیست بازی‌ها</h2>
+  <button class="primary" onclick="openSnakeGame()">🐍 بازی مار</button>
+  <button class="primary" onclick="openChessGame()">♟️ شطرنج</button>
+  <div class="game-soon">🚀 بازی تانک <span>به زودی</span></div>
+  <div class="game-soon">🪜 مار و پله <span>به زودی</span></div>
+  <div class="game-soon">🎲 منچ <span>به زودی</span></div>
+  <div class="game-soon">🃏 پاسور <span>به زودی</span></div>
+  <button class="secondary" onclick="goScreen('nameSetup')" style="width:100%;margin-top:8px;">بازگشت</button>
+</div></div>
+<div class="screen" id="chatScreen"><div class="card" style="width:min(560px,100%);"><h2>💬 چت جمعی مازی</h2><p style="color:#aaa;text-align:center;font-size:.8rem">پیام‌ها برای همهٔ کاربران آنلاین بازی نمایش داده می‌شود.</p><div id="chatOnlineCount" class="status-badge ok">کاربران آنلاین: ۰</div><div id="chatMessages" style="height:48vh;min-height:220px;overflow-y:auto;background:#07131d;border:1px solid #345;border-radius:16px;padding:10px;margin:10px 0;"></div><div style="display:flex;gap:8px;"><input id="chatInput" maxlength="300" placeholder="پیامت رو بنویس..." style="flex:1;min-width:0"><button class="primary" onclick="sendChatMessage()" style="width:auto">ارسال</button></div><button class="secondary" onclick="closeChat()" style="width:100%;margin-top:10px;">بازگشت</button></div></div>
+
+<div class="screen" id="snakeNameSetup"><div class="card" style="text-align:center;"><h2>🐍 بازی مار</h2><h3>👤 نام بازیکن</h3><input type="text" id="snakePlayerNameInput" maxlength="24" placeholder="نامت را وارد کن" autocomplete="nickname"><button class="primary" onclick="saveSnakePlayerName()">ورود به بازی</button><button class="secondary" onclick="goScreen('gameLibrary')" style="width:100%;margin-top:10px;">بازگشت به فهرست بازی‌ها</button></div></div>
+
+<div class="screen" id="gameModeSelect"><div class="card" style="text-align:center;"><h2>🐍 بازی مار</h2><p style="color:#aab;margin:8px 0 18px;">نوع بازی را انتخاب کن</p><button class="primary" onclick="selectGameMode('single')">🎮 تک‌نفره</button><div style="height:8px"></div><button class="primary blue" onclick="selectGameMode('multi')">🌐 چندنفره</button><button class="secondary" onclick="goScreen('gameLibrary')" style="width:100%;margin-top:12px;">بازگشت به لیست بازی‌ها</button></div></div>
+
+<!-- SINGLE SETUP -->
+<div class="screen" id="modeSetup">
+  <div class="card">
+    <h2 id="modeSetupTitle">⚙️ تنظیمات مود بازی</h2>
+    <div style="text-align:center; color:#ffd; margin:8px 0 4px;">🎨 رنگ مار</div>
+    <div class="color-row" id="singleColors"></div>
+    <div class="setting-row"><label>🎨 رنگ دلخواه مار</label>
+      <input type="color" id="singleCustomSnake" value="#4caf50">
+    </div>
+
+    <div class="section-title">⚙️ تنظیمات بازی</div>
+    <div class="setting-row"><label>🐢 سرعت بازی</label>
+      <select id="singleSpeed">
+        <option value="400">خیلی آهسته</option>
+        <option value="280">آهسته</option>
+        <option value="200" selected>متوسط</option>
+        <option value="140">سریع</option>
+        <option value="95">خیلی سریع</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>🧱 برخورد با دیوار</label>
+      <select id="singleWall">
+        <option value="die" selected>می‌میری</option>
+        <option value="wrap">دور می‌زنی</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>🐍 برخورد با خود</label>
+      <select id="singleSelfCollision">
+        <option value="die" selected>می‌میری</option>
+        <option value="pass">رد می‌شی</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>📏 ابعاد (تعداد خونه)</label>
+      <select id="singleGridSize">
+        <option value="4">۴×۴ (خونه بزرگ)</option>
+        <option value="8">۸×۸</option>
+        <option value="14">۱۴×۱۴</option>
+        <option value="20" selected>۲۰×۲۰</option>
+        <option value="28">۲۸×۲۸</option>
+        <option value="36">۳۶×۳۶ (خونه کوچیک)</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>🌱 مدل رشد مار</label><select id="singleGrowthMode"><option value="expand" selected>مار بزرگ شود و مپ هم بزرگ شود</option><option value="limited">مار تا اندازه مشخص بزرگ شود</option></select></div>
+    <div class="setting-row"><label>🖥️ مپ بزرگ تمام صفحه</label><input type="checkbox" id="singleDisplayMode" style="width:24px;height:24px;accent-color:#ffb52e;"></div>
+    <div class="setting-row"><label>🎨 رنگ تیره مپ</label>
+      <input type="color" id="singleMapDark" value="#2c5a2a">
+    </div>
+    <div class="setting-row"><label>🎨 رنگ روشن مپ</label>
+      <input type="color" id="singleMapLight" value="#3e7d3a">
+    </div>
+    <div class="setting-row"><label>🖼️ رنگ پس‌زمینه</label>
+      <input type="color" id="singleBgColor" value="#0a1f0a">
+    </div>
+    <div class="setting-row"><label>⏱️ زمان (دقیقه)</label>
+      <input type="number" id="singleTimer" value="3" min="1" max="30" step="1">
+    </div>
+    <div class="setting-row"><label>🤖 تعداد ربات‌ها</label>
+      <input type="number" id="singleBots" value="0" min="0" max="5" step="1">
+    </div>
+
+    <button class="secondary" onclick="openSettings()" style="width:100%;margin-top:10px;">✨ قابلیت‌های ویژه</button>
+    <button class="primary" onclick="continueModeSetup()" style="margin-top:10px;">ادامه</button>
+    <div style="height:6px;"></div>
+    <button class="secondary" onclick="goScreen('gameModeSelect')" style="width:100%;">بازگشت</button>
+  </div>
+</div>
+
+<!-- MULTI MENU -->
+<div class="screen" id="multiMenu">
+  <div class="card" style="text-align:center;">
+    <h2>🌐 بازی چندنفره</h2>
+    <p style="color:#889; margin:8px 0 18px; font-size:0.9rem;">اتاق بساز یا از فهرست عمومی وارد شو</p>
+    <button class="primary" onclick="goScreen('hostSetup')">🎧 ساخت اتاق</button>
+    <div style="height:8px;"></div>
+    <div style="margin-top:14px;text-align:right;width:100%;"><h3>🏘️ اتاق‌های عمومی</h3><div id="publicRooms" class="players-list"><div class="status-badge wait">در حال دریافت اتاق‌ها...</div></div><div id="publicRoomStatus" class="status-badge"></div><button class="secondary" style="width:100%;" onclick="refreshPublicRooms()">🔄 تازه‌سازی فهرست</button></div>
+    <div style="height:8px;"></div>
+    <button class="secondary" onclick="goScreen('gameModeSelect')" style="width:100%;">بازگشت</button>
+  </div>
+</div>
+
+<!-- HOST SETUP -->
+<div class="screen" id="hostSetup">
+  <div class="card">
+    <h2>🎧 ساخت اتاق</h2>
+    <div class="setting-row"><label>🏠 نام اتاق</label>
+      <input type="text" id="hostRoomCode" placeholder="نام اتاق را وارد کن؛ فارسی یا انگلیسی">
+    </div>
+    <p style="color:#889; font-size:0.78rem; text-align:center; margin:6px 0;">
+      نام اتاق، شناسه ورود آن هم هست.
+    </p>
+    <div id="hostStatus" class="status-badge"></div>
+    <button class="primary" id="hostCreateBtn" onclick="createRoom()">🏠 ساخت اتاق</button>
+    <div style="height:6px;"></div>
+    <button class="secondary" onclick="goScreen('multiMenu')" style="width:100%;">بازگشت</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div class="screen" id="lobby">
+  <div class="card">
+    <h2>🏠 اتاق <span id="lobbyRoomCode" style="color:#ffaa44;"></span></h2>
+    <div style="text-align:center; color:#ffd; margin:8px 0 4px;">🎨 رنگ مار تو</div>
+    <div class="color-row" id="lobbyColors"></div>
+    <div class="setting-row"><label>🎨 رنگ دلخواه</label>
+      <input type="color" id="lobbyCustomColor" value="#4caf50">
+    </div>
+
+    <h3 style="margin-top:12px;">👥 بازیکنان</h3>
+    <div class="players-list" id="lobbyPlayersList"></div>
+<h3>👁️ تماشاگران</h3><div class="players-list" id="lobbySpectatorsList"></div>
+
+    <div id="hostSettingsPanel" class="hidden">
+      <div class="section-title">⚙️ تنظیمات اتاق (فقط میزبان)</div>
+      <button class="secondary" onclick="openSettings()" style="width:100%;margin:8px 0;">✨ قابلیت‌های ویژه</button>
+      <div class="setting-row"><label>🐢 سرعت بازی</label>
+        <select id="hostSpeed">
+          <option value="400">خیلی آهسته</option>
+          <option value="280">آهسته</option>
+          <option value="200" selected>متوسط</option>
+          <option value="140">سریع</option>
+          <option value="95">خیلی سریع</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>🧱 برخورد با دیوار</label>
+        <select id="hostWall">
+          <option value="die" selected>می‌میری</option>
+          <option value="wrap">دور می‌زنی</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>🐍 برخورد با خود</label>
+        <select id="hostSelfCollision">
+          <option value="die" selected>می‌میری</option>
+          <option value="pass">رد می‌شی</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>📏 ابعاد (تعداد خونه)</label>
+        <select id="hostGridSize">
+          <option value="4">۴×۴</option>
+          <option value="8">۸×۸</option>
+          <option value="14">۱۴×۱۴</option>
+          <option value="20" selected>۲۰×۲۰</option>
+          <option value="28">۲۸×۲۸</option>
+          <option value="36">۳۶×۳۶</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>🌱 مدل رشد مار</label><select id="hostGrowthMode"><option value="expand">مار بزرگ شود و مپ هم بزرگ شود</option><option value="limited">مار تا اندازه مشخص بزرگ شود</option></select></div>
+      <div class="setting-row"><label>🖥️ مپ بزرگ تمام صفحه</label><input type="checkbox" id="hostDisplayMode" style="width:24px;height:24px;accent-color:#ffb52e;"></div>
+      <div class="setting-row"><label>🎨 رنگ تیره مپ</label>
+        <input type="color" id="hostMapDark" value="#2c5a2a">
+      </div>
+      <div class="setting-row"><label>🎨 رنگ روشن مپ</label>
+        <input type="color" id="hostMapLight" value="#3e7d3a">
+      </div>
+      <div class="setting-row"><label>🖼️ رنگ پس‌زمینه</label>
+        <input type="color" id="hostBgColor" value="#0a1f0a">
+      </div>
+      <div class="setting-row"><label>⏱️ زمان (دقیقه)</label>
+        <input type="number" id="hostTimer" value="3" min="1" max="30" step="1">
+      </div>
+      <div class="setting-row"><label>🤖 تعداد ربات‌ها</label>
+        <input type="number" id="hostBots" value="0" min="0" max="5" step="1">
+      </div>
+    </div>
+
+    <div id="clientRoomSettings" class="hidden" style="margin-top:12px;">
+      <div class="section-title">👁️ تنظیمات انتخاب‌شده توسط میزبان</div>
+      <div id="clientRoomSettingsList" class="players-list"></div>
+      <button class="secondary" onclick="openSettings()" style="width:100%;margin:8px 0;">✨ مشاهده قابلیت‌های ویژه</button>
+    </div>
+    <div id="lobbyWaitMsg" class="hidden" style="text-align:center; color:#fa3; margin:10px 0; font-size:0.85rem;">
+      ⏳ در انتظار شروع بازی توسط میزبان...
+    </div>
+    <button class="primary hidden" id="lobbyStartBtn" onclick="hostStartGame()" style="margin-top:10px;">🔥 شروع بازی</button>
+    <div style="height:6px;"></div>
+    <button class="secondary" onclick="leaveLobby()" style="width:100%;">🚪 خروج از اتاق</button>
+  </div>
+</div>
+
+<!-- POWER SELECTION -->
+<div class="screen" id="powerSelect">
+  <div class="card" style="text-align:center;">
+    <h2>⚡ انتخاب قدرت</h2>
+    <p style="color:#ddd;font-size:.86rem;">هر بازیکن فقط یک قدرت؛ قدرت‌های انتخاب‌شده برای بقیه قفل می‌شوند.</p>
+    <div id="powerChoices" class="players-list"></div>
+    <div id="powerSelectionStatus" class="status-badge wait">یک قدرت انتخاب کن</div>
+    <button class="primary" id="confirmPowerBtn" onclick="confirmPowerSelection()" disabled>تأیید قدرت</button>
+  </div>
+</div>
+
+
+<!-- GAME -->
+<div class="screen" id="gameScreen">
+  <div class="game-header">
+    <div id="playerProfile" style="font-size:.78rem;color:#ffe8a6;white-space:nowrap;">👤 <span id="gamePlayerName">بازیکن</span></div>
+    <div id="scoresContainer" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <button class="danger" id="gameExitTop" onclick="leaveGame()">خروج</button>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+  <div id="powerHud" style="display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin-top:4px;">
+    <button id="powerUseBtn" onclick="activatePower()" disabled style="border-radius:50%;width:58px;height:58px;padding:4px;font-size:1.35rem;border:2px solid #ffd966;">⚡</button>
+    <span id="powerStatus" style="font-size:.78rem;color:#ffd;padding:4px 8px;background:#111a;border-radius:16px;">قدرت انتخاب نشده</span>
+  </div>
+  <div id="emoteBar" style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;width:100%;margin-top:2px;">
+    <button onclick="sendEmote('😂')">😂</button><button onclick="sendEmote('😎')">😎</button>
+    <button onclick="sendEmote('😍')">😍</button><button onclick="sendEmote('😡')">😡</button>
+    <button onclick="sendEmote('👑')">👑</button><button onclick="sendEmote('💀')">💀</button>
+    <button onclick="sendEmote('🤡')">🤡</button><button onclick="sendEmote('🔥')">🔥</button>
+  </div>
+  <button class="danger" onclick="leaveGame()" style="margin-top:8px;">🏠 خروج به منو</button>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="resultScreen">
+  <div class="rank-card">
+    <h2>🏆 پایان بازی</h2>
+    <div id="rankList" style="margin:18px 0; font-size:1.1rem;"></div>
+    <button class="primary" id="resultReturnBtn" onclick="returnFromResult()">بازگشت به اتاق</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal" id="profileModal"><div class="modal-card"><h2>👤 حساب و وضعیت</h2><button class="primary" onclick="renamePlayer()">✏️ تغییر نام</button><div class="status-badge" id="profilePing">پینگ: در حال اندازه‌گیری...</div><div class="status-badge" id="profileOnline">کاربران آنلاین: ۰</div><button class="secondary" onclick="closeProfilePanel()" style="width:100%;margin-top:10px;">بستن</button></div></div>
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <h2>⚙️ قابلیت‌های ویژه</h2>
+    <p style="color:#889; font-size:0.82rem; text-align:center; margin-bottom:10px;">
+      هر قابلیتی که روشن کنی، توی بازی فعال می‌شه
+    </p>
+    <div id="featuresList"></div>
+    <p id="clientLockMsg" class="hidden" style="color:#fa3; font-size:0.8rem; text-align:center; margin:8px 0;">
+      🔒 در بازی چندنفره، تنظیمات توسط میزبان کنترل می‌شود
+    </p>
+    <button class="primary" onclick="closeSettings()" style="margin-top:12px;">باشه</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../panel/core.js"></script>
+<script src="../chat/chat.js"></script>
+<script src="../games/snake-online.js"></script>
+<script src="../games/snake-engine.js"></script>
+<script src="../panel/chess-bridge.js"></script>
+<script src="../panel/maintenance.js"></script>
+<script src="../pin-refresh/pin-refresh.js"></script>
+<div class="footer">نسخه بازی مار · v0.0.29</div>
+</body>
+</html>
