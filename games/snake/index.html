@@ -670,6 +670,7 @@ async function openSnakeGame() {
   const frame = document.createElement('iframe');
   frame.title = 'بازی مار مازی';
   frame.allow = 'fullscreen';
+  frame.allowFullscreen = true;
   frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#0a1f0a;';
   snakeOverlay.appendChild(frame);
   document.body.appendChild(snakeOverlay);
@@ -684,17 +685,18 @@ async function openSnakeGame() {
     }
   });
 
-  const playerName = state.myName || localStorage.getItem('snakePlayerName') || '';
+  let playerName = state.myName || '';
+  try { playerName = playerName || localStorage.getItem('snakePlayerName') || ''; } catch(e) {}
   frame.srcdoc = '<div style="font:16px sans-serif;color:white;background:#0a1f0a;padding:24px;direction:rtl">در حال بارگذاری بازی مار…</div>';
   try {
-    const response = await fetch('https://xrbokjkknorzxlgklgod.supabase.co/functions/v1/game-html?game=snake&v=0.0.28', {cache:'no-store'});
+    const response = await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/snake/game.html?v=0.0.29', {cache:'no-store'});
     if (!response.ok) throw new Error('HTTP ' + response.status);
     let html = await response.text();
-    if (!html.trim().toLowerCase().includes('<html')) throw new Error('پاسخ سرور HTML معتبر نیست.');
-    const handoff = '<script>try{localStorage.setItem("snakePlayerName",' + JSON.stringify(playerName) + ')}catch(e){}<\/script>';
+    if (!html.trim().toLowerCase().includes('<html')) throw new Error('فایل مستقل بازی مار معتبر نیست.');
+    const handoff = '<script>try{localStorage.setItem("snakePlayerName",' + JSON.stringify(playerName) + ')}catch(e){}<\\/script>';
     html = html.replace(/<head([^>]*)>/i, '<head$1>' + handoff);
-    const boot = '<script>(function(){const original=window.goScreen;window.goScreen=function(name){if(name==="gameLibrary"&&window.parent!==window){window.parent.postMessage("mazzy-back","*");return;}return original.apply(this,arguments);};setTimeout(function(){if(typeof showSnakeGameEntry==="function")showSnakeGameEntry();},0);})();<\/script>';
-    html = html.replace(/<\/body>/i, boot + '</body>');
+    const boot = '<script>(function(){const original=window.goScreen;window.goScreen=function(name){if(name==="gameLibrary"&&window.parent!==window){window.parent.postMessage("mazzy-back","*");return;}return original.apply(this,arguments);};setTimeout(function(){if(typeof showSnakeGameEntry==="function")showSnakeGameEntry();},0);})();<\\/script>';
+    html = html.replace(/<\\/body>/i, boot + '</body>');
     frame.srcdoc = html;
   } catch (error) {
     frame.srcdoc = '<div style="font:16px sans-serif;color:#fff;background:#0a1f0a;padding:24px;direction:rtl">بارگذاری بازی مار ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید.<br><small style="opacity:.7">' + String(error.message || error) + '</small></div>';
@@ -2430,6 +2432,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div class="footer">نسخه بازی مار · v0.0.28</div>
+<div class="footer">نسخه بازی مار · v0.0.29</div>
 </body>
 </html>
