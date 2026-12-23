@@ -321,6 +321,7 @@ async function spectateRoom(code){
     await makeRoomChannel(roomCode);
     mode='spectatorWaiting';
     await updateMyPresence();
+    try{window.parent.postMessage({type:'mazzy-spectator-state',active:true,game:'شطرنج',room:roomCode},'*');}catch(_e){}
     players=roomPlayers();
     $('lobbyName').textContent=roomCode;
     $('hostControls').classList.add('hidden');
@@ -331,6 +332,7 @@ async function spectateRoom(code){
     $('multiStatus').textContent='وارد اتاق تماشا شدی.';
   }catch(e){
     isSpectator=false;
+    try{window.parent.postMessage({type:'mazzy-spectator-state',active:false,room:''},'*');}catch(_e){}
     if(room){try{await sb.removeChannel(room);}catch(_e){}room=null;}
     $('multiStatus').textContent=e.message;
   }
@@ -409,6 +411,7 @@ async function receive(d){
   }
 }
 async function leaveRoom(){
+  const wasSpectator=isSpectator;
   try{
     if(room){
       if(isHost)await broadcast({type:'roomClosed'});
@@ -417,6 +420,7 @@ async function leaveRoom(){
     }
     if(isHost&&dir)await dir.untrack();
   }catch(e){}
+  if(wasSpectator){try{window.parent.postMessage({type:'mazzy-spectator-state',active:false,room:''},'*');}catch(_e){}}
   clearInterval(clockTimer);players=[];isHost=false;isSpectator=false;mode='single';selected=null;
   $('multiStatus').textContent='';show('multiMenu');
 }
