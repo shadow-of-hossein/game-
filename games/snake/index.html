@@ -633,7 +633,7 @@ function goScreen(name) {
   const el = document.getElementById(name);
   if (el) el.classList.add('active');
   state.screen = name;
-  if (typeof maintenanceTrack === 'function') { maintenanceTrack(); maintenanceCheck(); }
+  if (window.__mazzyMaintenanceReady) { maintenanceTrack(); maintenanceCheck(); }
   const chatButton=document.getElementById('globalChatButton');
   if(chatButton)chatButton.style.display=name==='nameSetup'?'none':'';
   if (name !== 'gameScreen') {
@@ -1608,7 +1608,7 @@ function handleRemoteGameOver() {
   if (state.gameEnded) return;
   state.gameEnded = true;
   state.gameActive = false;
-  if (typeof maintenanceTrack === 'function') { maintenanceTrack(); maintenanceCheck(); }
+  if (window.__mazzyMaintenanceReady) { maintenanceTrack(); maintenanceCheck(); }
   if (state.gameLoop) { clearTimeout(state.gameLoop); state.gameLoop = null; }
   if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
   setTimeout(() => showResult(), 800);
@@ -2105,6 +2105,7 @@ async function initGlobalRefresh(){
       maintenanceCheck();
     });
     await subscribeChannel(maintenanceChannel);
+    window.__mazzyMaintenanceReady=true;
     await maintenanceTrack();
     await maintenanceLoadSchedule();
     if(maintenancePoll)clearInterval(maintenancePoll);
