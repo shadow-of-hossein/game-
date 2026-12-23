@@ -1992,7 +1992,7 @@ async function openChessGame(){
     if(!response.ok)throw new Error('HTTP '+response.status);
     let html=await response.text();
     if(!html.trim().toLowerCase().includes('<html'))throw new Error('پاسخ سرور HTML معتبر نیست.');
-    const handoff='<script>try{localStorage.setItem("snakePlayerName",'+JSON.stringify(playerName)+')}catch(e){}<\ /script>';
+    const handoff='<script>try{localStorage.setItem("snakePlayerName",'+JSON.stringify(playerName)+')}catch(e){}<\/script>';
     html=html.replace(/<head([^>]*)>/i,'<head$1>'+handoff);
     frame.srcdoc=html;
   }catch(error){
