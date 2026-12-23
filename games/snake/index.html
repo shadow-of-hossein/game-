@@ -207,8 +207,8 @@ body.fullscreen-game #gameScreen > .danger {
 }
 body.fullscreen-game .gear-icon { display: none; }
  
-.game-coming{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:13px 15px;border-radius:18px;background:#282b36;color:#858995;filter:grayscale(1);opacity:.68;font-weight:bold}\n.game-ready{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;padding:13px 15px;border:1px solid #65b98b;border-radius:18px;background:#183c30;color:#f4fff8;font-weight:bold;font-family:inherit;font-size:1rem;text-align:right;cursor:pointer}\n.game-ready span{font-size:.72rem;background:#286347;color:#d7ffe6;border-radius:20px;padding:5px 9px}
-.game-coming span{font-size:.72rem;background:#444956;color:#c3c6ce;border-radius:20px;padding:5px 9px}
+.game-soon,.game-building{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:13px 15px;border-radius:18px;font-weight:bold}\n.game-soon{background:#282b36;color:#858995;opacity:.78}\n.game-building{background:#3a171b;color:#ffe8e8;border:1px solid #d94b55;animation:buildingPulse 1.6s ease-in-out infinite}\n.game-building span{font-size:.72rem;background:#b52f3c;color:#fff;border-radius:20px;padding:5px 9px}\n@keyframes buildingPulse{0%,100%{box-shadow:0 0 0 0 #e0445540}50%{box-shadow:0 0 0 5px #e0445518}}\n.game-ready{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;padding:13px 15px;border:1px solid #65b98b;border-radius:18px;background:#183c30;color:#f4fff8;font-weight:bold;font-family:inherit;font-size:1rem;text-align:right;cursor:pointer}\n.game-ready span{font-size:.72rem;background:#286347;color:#d7ffe6;border-radius:20px;padding:5px 9px}
+.game-soon span{font-size:.72rem;background:#444956;color:#c3c6ce;border-radius:20px;padding:5px 9px}
 #gameExitTop{padding:5px 10px;font-size:.75rem;border-radius:14px}
 body.fullscreen-game{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
 body.fullscreen-game #gameScreen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;gap:0;padding:0;display:flex;align-items:stretch;overflow:hidden}
@@ -244,11 +244,11 @@ body.fullscreen-game .gear-icon{display:none}
 <div class="screen" id="gameLibrary"><div class="card" style="text-align:center;">
   <h2>🕹️ لیست بازی‌ها</h2>
   <button class="primary" onclick="goScreen('gameModeSelect')">🐍 بازی مار — قابل بازی</button>
-  <div class="game-coming">🚀 بازی تانک <span>در حال ساخت</span></div>
+  <div class="game-soon">🚀 بازی تانک <span>به زودی</span></div>
   <button class="game-ready" onclick="openChessGame()">♟️ شطرنج <span>قابل بازی</span></button>
-  <div class="game-coming">🪜 مار و پله <span>در حال ساخت</span></div>
-  <div class="game-coming">🎲 منچ <span>در حال ساخت</span></div>
-  <div class="game-coming">🃏 پاسور <span>در حال ساخت</span></div>
+  <div class="game-soon">🪜 مار و پله <span>به زودی</span></div>
+  <div class="game-soon">🎲 منچ <span>به زودی</span></div>
+  <div class="game-soon">🃏 پاسور <span>به زودی</span></div>
   <button class="secondary" onclick="openChat()" style="width:100%;margin-top:12px;">💬 چت جمعی</button><button class="secondary" onclick="goScreen('nameSetup')" style="width:100%;margin-top:8px;">بازگشت</button>
 </div></div>
 <div class="screen" id="chatScreen"><div class="card" style="width:min(560px,100%);"><h2>💬 چت جمعی مازی</h2><p style="color:#aaa;text-align:center;font-size:.8rem">پیام‌ها برای همهٔ کاربران آنلاین بازی نمایش داده می‌شود.</p><div id="chatOnlineCount" class="status-badge ok">کاربران آنلاین: ۰</div><div id="chatMessages" style="height:48vh;min-height:220px;overflow-y:auto;background:#07131d;border:1px solid #345;border-radius:16px;padding:10px;margin:10px 0;"></div><div style="display:flex;gap:8px;"><input id="chatInput" maxlength="300" placeholder="پیامت رو بنویس..." style="flex:1;min-width:0"><button class="primary" onclick="sendChatMessage()" style="width:auto">ارسال</button></div><button class="secondary" onclick="closeChat()" style="width:100%;margin-top:10px;">بازگشت</button></div></div>
