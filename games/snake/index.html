@@ -128,13 +128,16 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 #manualRefreshButton{position:fixed;right:12px;top:12px;z-index:2147483000;border:1px solid #ffcf65;border-radius:22px;padding:10px 15px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;font-family:inherit;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #manualRefreshButton.pressing{filter:brightness(1.2);transform:scale(.97)}
 #refreshActionToast{position:fixed;right:12px;top:62px;z-index:2147483000;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:#142b22ee;color:#eaffef;border:1px solid #6cbd8a;font:12px Tahoma,sans-serif;display:none;pointer-events:none}
-#refreshAdminModal{position:fixed;inset:0;z-index:100000;background:#000d;display:none;align-items:center;justify-content:center;padding:16px}
+#refreshAdminModal{position:fixed;inset:0;z-index:100000;background:#061019f2;display:none;align-items:flex-start;justify-content:center;padding: max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #refreshAdminModal.active{display:flex}
-#refreshAdminCard{width:min(420px,100%);background:#101d29;border:2px solid #ffd966;border-radius:24px;padding:20px;box-shadow:0 18px 50px #000}
-#refreshAdminCard h3{color:#ffdc83;text-align:center;margin:4px 0 14px}
-#refreshAdminCard .refresh-actions{display:flex;gap:8px;margin-top:12px}
+#refreshAdminCard{width:min(560px,100%);max-height:calc(100dvh - 28px);margin:auto 0;background:linear-gradient(160deg,#142b35,#0b1722 65%);border:1px solid #d6a94f;border-radius:22px;padding:16px;box-shadow:0 18px 50px #000;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#refreshAdminCard h3{color:#ffdc83;text-align:center;margin:4px 0 14px;position:sticky;top:-16px;background:#142b35;padding:10px 0;z-index:2;border-bottom:1px solid #344454}
+#refreshAdminCard h4{margin:18px 0 8px;padding:9px 11px;background:#203744;border-right:3px solid #f5b84b;border-radius:10px}
+#refreshAdminCard .refresh-actions{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:#101d29;padding:10px 0 2px}
 #refreshAdminCard .refresh-actions button{flex:1}
 #refreshAdminStatus{font-size:.82rem;min-height:22px;text-align:center;color:#ffd27a;margin-top:10px}
+#maintenancePlayersList{max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px}
+#maintenancePlayersList:empty{display:none}
 #refreshPendingNotice{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:80;background:#4b3514;color:#fff0c2;border:1px solid #e8b64e;border-radius:20px;padding:8px 14px;font-size:.8rem;display:none;max-width:92vw;text-align:center}
 #globalChatButton{position:fixed;right:12px;bottom:12px;z-index:60;border:1px solid #ffcf65;border-radius:24px;padding:11px 16px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;cursor:pointer}
 #globalChatButton:active{transform:scale(.96)}
@@ -2002,14 +2005,32 @@ let maintenancePingTimer=null;
 function maintenanceRenderPlayers(){
   const box=document.getElementById('maintenancePlayersList');
   const summary=document.getElementById('maintenancePlayersSummary');
-  if(!box||!maintenanceChannel)return;
-  const players=Object.values(maintenanceChannel.presenceState()).flat().filter(p=>p&&p.id);
-  if(summary)summary.textContent='تعداد اتصال‌های فعال: '+players.length;
-  if(!players.length){box.innerHTML='<div class="status-badge">فعلاً کاربر متصلی وجود ندارد.</div>';return;}
-  box.innerHTML=players.map(p=>{
+  if(!box)return;
+  if(!maintenanceChannel){
+    if(summary)summary.textContent='کانال حضور هنوز متصل نشده است.';
+    box.innerHTML='<div class="status-badge wait">در انتظار اتصال به سرویس حضور کاربران…</div>';
+    return;
+  }
+  const stateMap=maintenanceChannel.presenceState()||{};
+  const players=Object.entries(stateMap).flatMap(([presenceKey,items])=>
+    (Array.isArray(items)?items:[]).map((p,index)=>({...p,_presenceKey:presenceKey,_presenceIndex:index}))
+  );
+  const unique=new Map();
+  players.forEach(p=>{
+    const id=p.id||p._presenceKey+'-'+p._presenceIndex;
+    if(!unique.has(id))unique.set(id,{...p,id});
+  });
+  const list=[...unique.values()];
+  if(summary)summary.textContent='کاربران حاضر در مازی: '+list.length+' نفر · وضعیت کانال: '+(maintenanceChannel.state||'نامشخص');
+  if(!list.length){
+    box.innerHTML='<div class="status-badge wait">هنوز کاربری در کانال حضور ثبت نشده. فهرست هر چند ثانیه به‌روزرسانی می‌شود.</div>';
+    return;
+  }
+  box.innerHTML=list.map(p=>{
     const ping=maintenancePings.get(p.id);
-    const online=Date.now()-(Number(p.updatedAt)||0)<20000;
-    return '<div style="background:#172737;border:1px solid #34495c;border-radius:12px;padding:9px;margin:6px 0;font-size:.8rem"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><div style="color:#bdcbd8;margin-top:4px">'+(p.active?'🎮 داخل بازی':'🟡 خارج از بازی')+' · '+(online?'🟢 متصل':'🟠 وضعیت نامشخص')+'</div><div style="color:#bdcbd8">Ping: '+(ping===undefined||ping===null?'در حال اندازه‌گیری...':ping+' ms')+' · IP: در دسترس نیست</div></div>';
+    const online=Date.now()-(Number(p.updatedAt)||0)<30000;
+    const screenName=String(p.screen||'').replace(/[<>]/g,'').slice(0,30);
+    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div><div style="color:#bdcbd8;margin-top:3px">Ping: '+(ping===undefined||ping===null?'اندازه‌گیری نشده':ping+' ms')+'</div></div>';
   }).join('');
 }
 async function maintenanceProbePlayers(){
@@ -2035,7 +2056,7 @@ async function maintenanceProbePlayers(){
 }
 async function maintenanceTrack(){
   if(!maintenanceChannel)return;
-  try{await maintenanceChannel.track({id:maintenanceClientId,name:state?.myName||'بازیکن',active:maintenanceIsPlaying(),screen:state?.screen||'unknown',updatedAt:Date.now()});}catch(e){console.warn('Maintenance presence:',e);}
+  try{await maintenanceChannel.track({id:maintenanceClientId,name:(typeof state!=='undefined'&&state.myName)||'بازیکن',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown',updatedAt:Date.now()});maintenanceRenderPlayers();}catch(e){console.warn('Maintenance presence:',e);const summary=document.getElementById('maintenancePlayersSummary');if(summary)summary.textContent='خطا در ثبت حضور: '+(e.message||e);}
 }
 function maintenanceSetChessActive(active){
   maintenanceChessActive=!!active;
@@ -2198,7 +2219,7 @@ async function cancelGlobalRefresh(){
 }
 async function initGlobalRefresh(){
   try{
-    maintenanceChannel=sb().channel('mazzy-global-refresh-clients',{config:{presence:{key:maintenanceClientId},broadcast:{self:false}}});
+    maintenanceChannel=sb().channel('mazzy-online-users-v2',{config:{presence:{key:maintenanceClientId},broadcast:{self:false}}});
     maintenanceChannel.on('presence',{event:'sync'},()=>{maintenanceTrack();maintenanceCheck();maintenanceRenderPlayers();});
     maintenanceChannel.on('presence',{event:'join'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
     maintenanceChannel.on('presence',{event:'leave'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
