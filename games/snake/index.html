@@ -207,7 +207,7 @@ body.fullscreen-game #gameScreen > .danger {
 }
 body.fullscreen-game .gear-icon { display: none; }
  
-.game-coming{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:13px 15px;border-radius:18px;background:#282b36;color:#858995;filter:grayscale(1);opacity:.68;font-weight:bold}
+.game-coming{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:13px 15px;border-radius:18px;background:#282b36;color:#858995;filter:grayscale(1);opacity:.68;font-weight:bold}\n.game-ready{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;padding:13px 15px;border:1px solid #65b98b;border-radius:18px;background:#183c30;color:#f4fff8;font-weight:bold;font-family:inherit;font-size:1rem;text-align:right;cursor:pointer}\n.game-ready span{font-size:.72rem;background:#286347;color:#d7ffe6;border-radius:20px;padding:5px 9px}
 .game-coming span{font-size:.72rem;background:#444956;color:#c3c6ce;border-radius:20px;padding:5px 9px}
 #gameExitTop{padding:5px 10px;font-size:.75rem;border-radius:14px}
 body.fullscreen-game{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
@@ -245,7 +245,7 @@ body.fullscreen-game .gear-icon{display:none}
   <h2>🕹️ لیست بازی‌ها</h2>
   <button class="primary" onclick="goScreen('gameModeSelect')">🐍 بازی مار — قابل بازی</button>
   <div class="game-coming">🚀 بازی تانک <span>در حال ساخت</span></div>
-  <div class="game-coming">♟️ شطرنج <span>در حال ساخت</span></div>
+  <button class="game-ready" onclick="openChessGame()">♟️ شطرنج <span>قابل بازی</span></button>
   <div class="game-coming">🪜 مار و پله <span>در حال ساخت</span></div>
   <div class="game-coming">🎲 منچ <span>در حال ساخت</span></div>
   <div class="game-coming">🃏 پاسور <span>در حال ساخت</span></div>
@@ -1911,6 +1911,31 @@ function leaveGame() {
   cleanupNetwork();
   goScreen('gameModeSelect');
 }
+
+let chessOverlay=null;
+async function openChessGame(){
+  if(chessOverlay){chessOverlay.style.display='block';return;}
+  chessOverlay=document.createElement('div');
+  chessOverlay.id='mazzyChessOverlay';
+  chessOverlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#101820;';
+  const frame=document.createElement('iframe');
+  frame.title='شطرنج مازی';
+  frame.style.cssText='width:100%;height:100%;border:0;display:block;background:#101820;';
+  chessOverlay.appendChild(frame);
+  document.body.appendChild(chessOverlay);
+  const close=()=>{if(chessOverlay){chessOverlay.remove();chessOverlay=null;}};
+  window.addEventListener('message',function onChessMessage(e){
+    if(e.data==='mazzy-back'){close();window.removeEventListener('message',onChessMessage);}
+  });
+  try{
+    const response=await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/chess/index.html?v=0.0.15',{cache:'no-store'});
+    if(!response.ok)throw new Error('دریافت شطرنج ناموفق بود ('+response.status+')');
+    frame.srcdoc=await response.text();
+  }catch(error){
+    frame.srcdoc='<html lang="fa" dir="rtl"><meta charset="utf-8"><body style="background:#101820;color:white;font-family:Tahoma;text-align:center;padding:35px"><h3>شطرنج بارگذاری نشد</h3><p>'+String(error.message||error)+'</p><button onclick="parent.postMessage(\'mazzy-back\',\'*\')">بازگشت به لیست بازی‌ها</button></body></html>';
+  }
+}
+
 try{
   const savedName=localStorage.getItem('snakePlayerName');
   if(savedName){state.myName=savedName.slice(0,24);document.getElementById('playerNameInput').value=state.myName;goScreen('gameLibrary');ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));}
