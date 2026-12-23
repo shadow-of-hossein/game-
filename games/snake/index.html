@@ -696,7 +696,7 @@ async function openSnakeGame() {
     const handoff = '<script>try{localStorage.setItem("snakePlayerName",' + JSON.stringify(playerName) + ')}catch(e){}<\\/script>';
     html = html.replace(/<head([^>]*)>/i, '<head$1>' + handoff);
     const boot = '<script>(function(){const original=window.goScreen;window.goScreen=function(name){if(name==="gameLibrary"&&window.parent!==window){window.parent.postMessage("mazzy-back","*");return;}return original.apply(this,arguments);};setTimeout(function(){if(typeof showSnakeGameEntry==="function")showSnakeGameEntry();},0);})();<\\/script>';
-    html = html.replace(/<\\/body>/i, boot + '</body>');
+    html = html.replace(/<\/body>/i, boot + '</body>');
     frame.srcdoc = html;
   } catch (error) {
     frame.srcdoc = '<div style="font:16px sans-serif;color:#fff;background:#0a1f0a;padding:24px;direction:rtl">بارگذاری بازی مار ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید.<br><small style="opacity:.7">' + String(error.message || error) + '</small></div>';
