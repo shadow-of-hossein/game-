@@ -831,7 +831,7 @@ function renamePlayer(){
   if(!clean){alert('نام نمی‌تواند خالی باشد.');return;}
   state.myName=clean;
   try{localStorage.setItem('snakePlayerName',clean);}catch(e){}
-  if(globalChannel)globalChannel.track({id:globalUserId,name:state.myName,joinedAt:globalJoinedAt});
+  if(globalChannel)globalChannel.track({id:globalUserId,name:state.myName,joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
   if(roomChannel)updateMyPresence();
   updateGlobalStatsUI();
 }
@@ -868,7 +868,7 @@ async function ensureGlobalChannel(){
     }
   });
   await subscribeChannel(globalChannel);
-  await globalChannel.track({id:globalUserId,name:state.myName,joinedAt:globalJoinedAt});
+  await globalChannel.track({id:globalUserId,name:state.myName,joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
   globalOnlineCount=Object.values(globalChannel.presenceState()).flat().length;updateGlobalStatsUI();
   await new Promise(resolve=>setTimeout(resolve,300));
   sendGlobalPing();
@@ -2006,12 +2006,12 @@ function maintenanceRenderPlayers(){
   const box=document.getElementById('maintenancePlayersList');
   const summary=document.getElementById('maintenancePlayersSummary');
   if(!box)return;
-  if(!maintenanceChannel){
-    if(summary)summary.textContent='کانال حضور هنوز متصل نشده است.';
-    box.innerHTML='<div class="status-badge wait">در انتظار اتصال به سرویس حضور کاربران…</div>';
+  if(!globalChannel||globalChannel.state!=='joined'){
+    if(summary)summary.textContent='اتصال فهرست کاربران سایت در حال آماده‌سازی است.';
+    box.innerHTML='<div class="status-badge wait">در انتظار اتصال کاربران سایت…</div>';
     return;
   }
-  const stateMap=maintenanceChannel.presenceState()||{};
+  const stateMap=globalChannel.presenceState()||{};
   const players=Object.entries(stateMap).flatMap(([presenceKey,items])=>
     (Array.isArray(items)?items:[]).map((p,index)=>({...p,_presenceKey:presenceKey,_presenceIndex:index}))
   );
@@ -2021,16 +2021,15 @@ function maintenanceRenderPlayers(){
     if(!unique.has(id))unique.set(id,{...p,id});
   });
   const list=[...unique.values()];
-  if(summary)summary.textContent='کاربران حاضر در مازی: '+list.length+' نفر · وضعیت کانال: '+(maintenanceChannel.state||'نامشخص');
+  if(summary)summary.textContent='کاربران واردشده به سایت: '+list.length+' نفر';
   if(!list.length){
-    box.innerHTML='<div class="status-badge wait">هنوز کاربری در کانال حضور ثبت نشده. فهرست هر چند ثانیه به‌روزرسانی می‌شود.</div>';
+    box.innerHTML='<div class="status-badge wait">هنوز بازیکنی وارد سایت نشده است.</div>';
     return;
   }
   box.innerHTML=list.map(p=>{
-    const ping=maintenancePings.get(p.id);
     const online=Date.now()-(Number(p.updatedAt)||0)<30000;
     const screenName=String(p.screen||'').replace(/[<>]/g,'').slice(0,30);
-    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div><div style="color:#bdcbd8;margin-top:3px">Ping: '+(ping===undefined||ping===null?'اندازه‌گیری نشده':ping+' ms')+'</div></div>';
+    return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
   }).join('');
 }
 async function maintenanceProbePlayers(){
@@ -2055,8 +2054,12 @@ async function maintenanceProbePlayers(){
   maintenanceRenderPlayers();
 }
 async function maintenanceTrack(){
-  if(!maintenanceChannel)return;
-  try{await maintenanceChannel.track({id:maintenanceClientId,name:(typeof state!=='undefined'&&state.myName)||'بازیکن',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown',updatedAt:Date.now()});maintenanceRenderPlayers();}catch(e){console.warn('Maintenance presence:',e);const summary=document.getElementById('maintenancePlayersSummary');if(summary)summary.textContent='خطا در ثبت حضور: '+(e.message||e);}
+  const presence={name:(typeof state!=='undefined'&&state.myName)||'بازیکن',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown',updatedAt:Date.now()};
+  try{
+    if(maintenanceChannel)await maintenanceChannel.track({id:maintenanceClientId,...presence});
+    if(globalChannel)await globalChannel.track({id:globalUserId,...presence,joinedAt:globalJoinedAt});
+    maintenanceRenderPlayers();
+  }catch(e){console.warn('Maintenance presence:',e);const summary=document.getElementById('maintenancePlayersSummary');if(summary)summary.textContent='خطا در ثبت حضور: '+(e.message||e);}
 }
 function maintenanceSetChessActive(active){
   maintenanceChessActive=!!active;
