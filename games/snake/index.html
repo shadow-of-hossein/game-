@@ -125,8 +125,9 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   box-shadow: 0 4px 12px rgba(0,0,0,0.6);
 }
 .gear-icon:active { transform: scale(0.9) rotate(45deg); }
-#manualRefreshButton{position:fixed;right:12px;top:12px;z-index:75;border:1px solid #ffcf65;border-radius:22px;padding:10px 15px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;font-family:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#manualRefreshButton{position:fixed;right:12px;top:12px;z-index:2147483000;border:1px solid #ffcf65;border-radius:22px;padding:10px 15px;background:linear-gradient(135deg,#f5a623,#ff8c00);color:#18202a;font-weight:bold;box-shadow:0 4px 14px #0008;font-family:inherit;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #manualRefreshButton.pressing{filter:brightness(1.2);transform:scale(.97)}
+#refreshActionToast{position:fixed;right:12px;top:62px;z-index:2147483000;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:#142b22ee;color:#eaffef;border:1px solid #6cbd8a;font:12px Tahoma,sans-serif;display:none;pointer-events:none}
 #refreshAdminModal{position:fixed;inset:0;z-index:100000;background:#000d;display:none;align-items:center;justify-content:center;padding:16px}
 #refreshAdminModal.active{display:flex}
 #refreshAdminCard{width:min(420px,100%);background:#101d29;border:2px solid #ffd966;border-radius:24px;padding:20px;box-shadow:0 18px 50px #000}
@@ -239,7 +240,8 @@ body.fullscreen-game .gear-icon{display:none}
 </head>
 <body>
 
-<button id="manualRefreshButton" type="button" aria-label="رفرش اتصال؛ نگه‌داشتن پنج‌ثانیه‌ای برای تنظیمات" onpointerdown="refreshButtonDown(event)" onpointerup="refreshButtonUp(event)" onpointercancel="refreshButtonCancel()" oncontextmenu="return false">↻ رفرش اتصال</button>
+<button id="manualRefreshButton" type="button" aria-label="رفرش اتصال؛ نگه‌داشتن پنج‌ثانیه‌ای برای تنظیمات" onpointerdown="refreshButtonDown(event)" onpointerup="refreshButtonUp(event)" oncontextmenu="return false">↻ رفرش اتصال</button>
+<div id="refreshActionToast" role="status" aria-live="polite"></div>
 <div id="refreshPendingNotice">⏳ رفرش سراسری در انتظار پایان بازی‌های فعال است.</div>
 <div id="refreshAdminModal">
   <div id="refreshAdminCard">
@@ -2086,29 +2088,51 @@ function maintenanceCheck(){
     }
   }).catch(e=>console.warn('هماهنگی رفرش ناموفق بود:',e)).finally(()=>{maintenanceBusy=false;});
 }
-let refreshHoldTimer=null,refreshHoldTriggered=false,refreshHoldStarted=0;
+let refreshHoldTimer=null,refreshHoldTriggered=false,refreshHoldStarted=0,refreshPointerId=null,refreshToastTimer=null;
+function refreshToast(message,error=false){
+  const el=document.getElementById('refreshActionToast');
+  if(!el)return;
+  el.textContent=message;el.style.display='block';
+  el.style.background=error?'#421d20ee':'#142b22ee';
+  el.style.borderColor=error?'#d66':'#6cbd8a';
+  if(refreshToastTimer)clearTimeout(refreshToastTimer);
+  refreshToastTimer=setTimeout(()=>{el.style.display='none';},4500);
+}
 function refreshButtonDown(event){
   if(event.button!==undefined&&event.button!==0)return;
+  if(refreshHoldTimer)clearTimeout(refreshHoldTimer);
   refreshHoldTriggered=false;refreshHoldStarted=Date.now();
+  refreshPointerId=event.pointerId??null;
+  try{if(event.pointerId!==undefined)event.currentTarget.setPointerCapture(event.pointerId);}catch(e){}
   document.getElementById('manualRefreshButton')?.classList.add('pressing');
+  refreshToast('۵ ثانیه نگه دار تا پنل مدیریت باز شود…');
   refreshHoldTimer=setTimeout(()=>{
-    refreshHoldTriggered=true;
+    refreshHoldTriggered=true;refreshHoldTimer=null;
     document.getElementById('manualRefreshButton')?.classList.remove('pressing');
+    refreshToast('پنل مدیریت باز شد.');
     openRefreshAdmin();
   },5000);
 }
-function refreshButtonUp(){
+function refreshButtonUp(event){
+  if(refreshPointerId!==null&&event?.pointerId!==undefined&&event.pointerId!==refreshPointerId)return;
+  const wasHeld=refreshHoldTriggered;
   if(refreshHoldTimer){clearTimeout(refreshHoldTimer);refreshHoldTimer=null;}
   document.getElementById('manualRefreshButton')?.classList.remove('pressing');
-  if(!refreshHoldTriggered&&Date.now()-refreshHoldStarted<5000)repairSystemConnections();
+  refreshPointerId=null;
+  if(wasHeld){refreshHoldTriggered=false;return;}
+  if(refreshHoldStarted&&Date.now()-refreshHoldStarted<5000){
+    refreshHoldTriggered=true;
+    repairSystemConnections().then(()=>refreshToast('بررسی و بازسازی اتصال‌ها انجام شد.')).catch(e=>refreshToast('خطا در رفرش اتصال: '+(e.message||e),true));
+  }
 }
 function refreshButtonCancel(){
-  if(refreshHoldTimer){clearTimeout(refreshHoldTimer);refreshHoldTimer=null;}
+  // Keep the five-second timer alive if the mobile browser cancels pointer tracking.
   document.getElementById('manualRefreshButton')?.classList.remove('pressing');
 }
 async function repairSystemConnections(){
   const status=document.getElementById('systemConnectionStatus');
   if(status)status.textContent='در حال بررسی سرویس‌ها و بازسازی اتصال مدیریت...';
+  refreshToast('در حال بررسی اتصال چت و سرویس‌های مازی…');
   try{
     if(globalPingTimer){clearInterval(globalPingTimer);globalPingTimer=null;}
     if(globalPingTimeout){clearTimeout(globalPingTimeout);globalPingTimeout=null;}
@@ -2121,7 +2145,8 @@ async function repairSystemConnections(){
     await initGlobalRefresh();
     const online=globalChannel?.state==='joined'&&maintenanceChannel?.state==='joined';
     if(status)status.textContent=online?'✅ اتصال چت، حضور و هماهنگی رفرش برقرار شد.':'⚠️ بخشی از سرویس‌ها هنوز متصل نیستند.';
-  }catch(e){if(status)status.textContent='❌ بازسازی اتصال ناموفق بود: '+(e.message||e);}
+    refreshToast(online?'اتصال چت، حضور و هماهنگی برقرار شد.':'برخی سرویس‌ها هنوز متصل نیستند.',!online);
+  }catch(e){if(status)status.textContent='❌ بازسازی اتصال ناموفق بود: '+(e.message||e);refreshToast('خطا در رفرش اتصال: '+(e.message||e),true);}
 }
 function openRefreshAdmin(){
   const modal=document.getElementById('refreshAdminModal');
