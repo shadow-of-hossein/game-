@@ -419,6 +419,7 @@ body.fullscreen-game .gear-icon{display:none}
 
     <h3 style="margin-top:12px;">👥 بازیکنان</h3>
     <div class="players-list" id="lobbyPlayersList"></div>
+<h3>👁️ تماشاگران</h3><div class="players-list" id="lobbySpectatorsList"></div>
 
     <div id="hostSettingsPanel" class="hidden">
       <div class="section-title">⚙️ تنظیمات اتاق (فقط میزبان)</div>
@@ -596,6 +597,7 @@ const state = {
   gameMode: 'single',
   setupTarget: 'single',
   isHost: false,
+  isSpectator: false,
   roomCode: '',
   myName: 'بازیکن',
   myColor: '#4caf50',
@@ -958,8 +960,11 @@ function sb() {
 }
 function roomPlayers() {
   if (!roomChannel) return [];
-  const pres = roomChannel.presenceState();
-  return Object.values(pres).flat().filter(p => p && p.id).map(p => ({id:p.id,name:p.name,color:p.color,isHost:!!p.isHost}));
+  return Object.values(roomChannel.presenceState()).flat().filter(p => p && p.id && !p.isSpectator).map(p => ({id:p.id,name:p.name,color:p.color,isHost:!!p.isHost}));
+}
+function roomSpectators(){
+  if(!roomChannel)return [];
+  return Object.values(roomChannel.presenceState()).flat().filter(p=>p&&p.id&&p.isSpectator);
 }
 function updateLobbyFromPresence() {
   state.players = roomPlayers();
@@ -997,7 +1002,15 @@ function renderPublicRooms() {
   const box = document.getElementById('publicRooms');
   if (!box) return;
   if (!directoryRooms.length) { box.innerHTML='<div class="status-badge">فعلاً اتاق بازی فعالی نیست؛ اولین اتاق را بساز!</div>'; return; }
-  box.innerHTML = directoryRooms.map(r => { const safeCode=encodeURIComponent(String(r.roomCode)).replace(/'/g,'%27'); return `<button class="secondary" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:3px 0" onclick="quickJoinRoom(decodeURIComponent('${safeCode}'))"><span>🏠 ${escapeHtml(r.roomName)}</span><span>${Number(r.playerCount)||1}/${MAX_PLAYERS} 👥</span></button>`; }).join('');
+  box.innerHTML = directoryRooms.map(r => {
+    const safeCode=encodeURIComponent(String(r.roomCode)).replace(/'/g,'%27');
+    const status=r.status==='playing'?'🔴 در حال بازی':'🟡 در انتظار بازیکن';
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#182b30;border:1px solid #456;border-radius:12px;padding:8px;margin:5px 0">
+      <div style="flex:1;min-width:120px;text-align:right"><b>🏠 ${escapeHtml(r.roomName)}</b><small style="display:block;color:#bbc">${status} · ${Number(r.playerCount)||1}/${MAX_PLAYERS} بازیکن · 👁️ ${Number(r.spectatorCount)||0} تماشاگر</small></div>
+      <button class="secondary" onclick="quickJoinRoom(decodeURIComponent('${safeCode}'))">ورود به بازی</button>
+      <button class="secondary" onclick="spectateRoom(decodeURIComponent('${safeCode}'))">👁️ تماشا</button>
+    </div>`;
+  }).join('');
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refreshPublicRooms(){
@@ -1005,9 +1018,24 @@ async function refreshPublicRooms(){
   try { await ensureDirectory(); renderPublicRooms(); } catch(e) { if(box) box.innerHTML='<div class="status-badge err">'+escapeHtml(e.message)+'</div>'; }
 }
 function quickJoinRoom(code){joinRoom(code);}
+async function spectateRoom(code){
+ const code2=String(code||'').trim().normalize('NFC').replace(/\\s+/g,' ').slice(0,40);
+ if(!code2)return;
+ state.roomCode=code2;state.isHost=false;state.isSpectator=true;state.gameMode='multi';state.myId='viewer-'+crypto.randomUUID();
+ setStatus('publicRoomStatus','👁️ در حال ورود برای تماشا...','wait');
+ try{
+  await ensureDirectory();roomChannel=sb().channel('snake-room:'+encodeURIComponent(code2),{config:{presence:{key:state.myId},broadcast:{self:false}}});
+  bindRoomChannel();await subscribeChannel(roomChannel);let current=roomPlayers();
+  for(let i=0;i<35&&!current.some(p=>p.isHost);i++){await new Promise(r=>setTimeout(r,200));current=roomPlayers();}
+  if(!current.some(p=>p.isHost))throw Error('اتاق پیدا نشد یا میزبان خارج شده است.');
+  await updateMyPresence();state.players=roomPlayers();enterLobby();
+  document.getElementById('hostSettingsPanel').classList.add('hidden');document.getElementById('lobbyStartBtn').classList.add('hidden');
+  await sendNetwork({type:'requestSpectatorSnapshot'});setStatus('publicRoomStatus','👁️ وارد اتاق تماشا شدی.','ok');
+ }catch(e){setStatus('publicRoomStatus','❌ '+e.message,'err');await cleanupNetwork();}
+}
 async function updateDirectoryPresence(){
   if(!directoryChannel || !state.isHost || !roomChannel) return;
-  try { await directoryChannel.track({roomCode:state.roomCode,roomName:state.roomCode,hostName:state.myName,playerCount:Math.max(1,state.players.length),maxPlayers:MAX_PLAYERS,status:state.gameActive?'playing':'waiting'}); } catch(e) { console.warn(e); }
+  try { await directoryChannel.track({roomCode:state.roomCode,roomName:state.roomCode,hostName:state.myName,playerCount:Math.max(1,state.players.length),spectatorCount:roomSpectators().length,maxPlayers:MAX_PLAYERS,status:state.gameActive?'playing':'waiting'}); } catch(e) { console.warn(e); }
 }
 async function updateMyPresence(){
   if(!roomChannel || !state.myId) return;
@@ -1028,7 +1056,7 @@ async function sendNetwork(payload){
 async function createRoom(){
   const code=document.getElementById('hostRoomCode').value.trim().normalize('NFC').replace(/\s+/g,' ').slice(0,40);
   if(!code){setStatus('hostStatus','❌ نام اتاق را وارد کن','err');return;}
-  state.roomCode=code;state.isHost=true;state.gameMode='multi';state.myColor=state.myColor||'#4caf50';state.myId='host-'+crypto.randomUUID();
+  state.roomCode=code;state.isHost=true;state.isSpectator=false;state.gameMode='multi';state.myColor=state.myColor||'#4caf50';state.myId='host-'+crypto.randomUUID();
   document.getElementById('hostCreateBtn').disabled=true;setStatus('hostStatus','⏳ در حال ساخت اتاق...','wait');
   try{
     await ensureDirectory();
@@ -1043,9 +1071,21 @@ async function createRoom(){
   }catch(e){setStatus('hostStatus','❌ '+e.message,'err');await cleanupNetwork();}
   finally{document.getElementById('hostCreateBtn').disabled=false;}
 }
+function startSpectatorView(data){
+ if(!state.isSpectator)return;
+ cleanupGame();state.settings=data.settings||state.settings;state.features=data.features||state.features;
+ state.items=data.items||state.items;state.portals=data.portals||[];state.snake=[];state.remotePlayers=[];state.bots=[];state.score=0;
+ state.gameMode='multi';state.gameActive=true;state.gameEnded=false;
+ if(data.snake?.length)state.remotePlayers.push({id:data.hostId||'spectated-host',name:data.hostName||'میزبان',color:data.hostColor||'#4caf50',snake:data.snake,previousSnake:[],direction:data.direction||'RIGHT',score:data.score||0,active:data.active!==false});
+ if(Array.isArray(data.bots))state.remotePlayers.push(...data.bots.map(b=>({...b,previousSnake:[]})));
+ applyBackground(state.settings.bgColor);document.body.classList.add('spectator-view');goScreen('gameScreen');updateCanvasSize();updateScoresUI();startGameRenderer();
+ document.getElementById('gamePlayerName').textContent='تماشاگر';document.getElementById('powerHud')?.classList.add('hidden');document.getElementById('emoteBar')?.classList.add('hidden');
+}
 function handleNetworkMessage(data){
   if(!data || data.playerId===state.myId) return;
-  if(data.type==='lobby'){
+  if(data.type==='requestSpectatorSnapshot'&&state.isHost&&state.gameActive){sendNetwork({type:'spectatorSnapshot',settings:state.settings,features:state.features,items:state.items,portals:state.portals,snake:state.snake,direction:state.direction,score:state.score,active:state.gameActive,bots:state.bots.map(b=>({...b,snake:b.snake.map(seg=>({...seg}))})),hostId:state.myId,hostName:state.myName,hostColor:state.myColor,gridSize:state.settings.gridSize});}
+  else if(data.type==='spectatorSnapshot'&&state.isSpectator){startSpectatorView(data);}
+  else if(data.type==='lobby'){
     state.settings=data.settings||state.settings;state.features=data.features||state.features;
     state.players=data.players||roomPlayers();
     if(state.screen!=='lobby'&&state.screen!=='gameScreen'){
@@ -1119,6 +1159,7 @@ function renderClientRoomSettings(){
 function updateLobbyUI(){
   const list=document.getElementById('lobbyPlayersList');if(!list)return;state.players=roomPlayers();
   list.innerHTML=state.players.map(p=>`<div class="player-item"><div class="player-dot" style="background:${p.color}"></div><span style="flex:1;font-weight:bold">${escapeHtml(p.name)}${p.isHost?' 👑':''}${p.id===state.myId?' (تو)':''}</span><span style="color:#aaa;font-size:.75rem">${p.isHost?'میزبان':'بازیکن'}</span></div>`).join('');
+  const viewers=roomSpectators(),viewerBox=document.getElementById('lobbySpectatorsList');if(viewerBox)viewerBox.innerHTML=viewers.length?viewers.map(p=>`<div class="player-item">👁️ ${escapeHtml(p.name||'تماشاگر')}</div>`).join(''):'<div class="status-badge">هنوز تماشاگری وارد نشده است.</div>';
   renderClientRoomSettings();
   if(state.isHost){const btn=document.getElementById('lobbyStartBtn');const enough=state.players.length>=2||(parseInt(state.settings.bots)||0)>0;btn.disabled=!enough;btn.textContent=enough?'🔥 شروع بازی':'⏳ منتظر بازیکن دوم یا ربات...';}
 }
@@ -1182,6 +1223,7 @@ function updatePowerUI(){
 }
 function isPowerActive(name){return !!state.selectedPower&&(!name||state.selectedPower===name)&&Date.now()<state.powerActiveUntil;}
 function activatePower(){
+  if(state.isSpectator)return;
   const p=POWERS[state.selectedPower],now=Date.now();if(!p||!state.gameActive||now<state.powerCooldownUntil||now<state.powerActiveUntil)return;
   state.powerActiveUntil=now+p.duration;state.powerCooldownUntil=state.powerActiveUntil+p.cooldown;
   if(state.selectedPower==='speed')state.speedBoost=Math.max(state.speedBoost,Math.ceil(p.duration/getCurrentSpeed()));
@@ -1205,7 +1247,7 @@ function activatePower(){
   updatePowerUI();
 }
 function sendEmote(emoji){
-  if(!EMOTES.includes(emoji)||!state.gameActive)return;
+  if(state.isSpectator||!EMOTES.includes(emoji)||!state.gameActive)return;
   state.emote=emoji;state.emoteUntil=Date.now()+2200;
   if(state.gameMode==='multi')sendNetwork({type:'emote',emoji});
 }
@@ -1254,7 +1296,7 @@ function leaveLobby(){cleanupNetwork();goScreen('multiMenu');}
 async function joinRoom(roomCode){
   const code=String(roomCode||'').trim().normalize('NFC').replace(/\s+/g,' ').slice(0,40);
   if(!code){setStatus('joinStatus','❌ نام اتاق را وارد کن','err');return;}
-  state.roomCode=code;state.isHost=false;state.gameMode='multi';state.myColor=state.myColor||COLORS[(Math.floor(Math.random()*7)+1)%COLORS.length];state.myId='p-'+crypto.randomUUID();
+  state.roomCode=code;state.isHost=false;state.isSpectator=false;state.gameMode='multi';state.myColor=state.myColor||COLORS[(Math.floor(Math.random()*7)+1)%COLORS.length];state.myId='p-'+crypto.randomUUID();
   setStatus('publicRoomStatus','⏳ در حال ورود به اتاق '+code+'...','wait');
   try{
     await ensureDirectory();
@@ -1542,7 +1584,7 @@ function getCurrentSpeed() {
 }
 
 function gameTick() {
-  if(!state.gameActive)return;
+  if(!state.gameActive||state.isSpectator)return;
   state.tick++;
   if(state.powerActiveUntil&&Date.now()>=state.powerActiveUntil)state.powerActive=false;
   const iceActive=Date.now()<state.iceUntil;
@@ -1582,7 +1624,7 @@ function receiveRemoteState(data) {
   if(data.isHost&&Array.isArray(data.bots)){
     for(const bot of data.bots){let existing=state.remotePlayers.find(p=>p.id===bot.id);if(!existing){existing={...bot,previousSnake:[],lastSnapshotAt:0,snapshotDuration:state.settings.speed,snakeSeq:0};state.remotePlayers.push(existing);}else{existing.snake=bot.snake;existing.score=bot.score;existing.active=bot.active;existing.direction=bot.direction;}}
   }
-  if(!data.playerId || data.playerId===state.myId)return;
+  if(!data.playerId || (!state.isSpectator&&data.playerId===state.myId))return;
   let rp=state.remotePlayers.find(p=>p.id===data.playerId);
   if(!rp){rp={id:data.playerId,name:data.playerName||'بازیکن',color:data.playerColor||'#ff5722',snake:[],previousSnake:[],lastSnapshotAt:0,snapshotDuration:state.settings.speed,snakeSeq:0,score:0,active:true,direction:'LEFT'};state.remotePlayers.push(rp);}
   if(data.snake && (!Number.isFinite(data.seq) || data.seq>rp.snakeSeq)) {
@@ -1596,7 +1638,7 @@ function receiveRemoteState(data) {
   }
   if(data.direction)rp.direction=data.direction;if(data.score!==undefined)rp.score=data.score;if(data.active!==undefined)rp.active=data.active;
   if(data.invisible!==undefined)rp.invisible=data.invisible;if(data.shieldActive!==undefined)rp.shieldActive=data.shieldActive;
-  state.remote=state.remotePlayers[0]||state.remote;updateScoresUI();
+  state.remote=state.remotePlayers[0]||state.remote;updateScoresUI();if(state.isSpectator&&state.gameActive)drawGame();
 }
 
 function getInterpolatedRemoteSnake(player) {
@@ -1957,14 +1999,15 @@ function cleanupGame() {
 }
 
 async function cleanupNetwork() {
-  cleanupGame();
+  cleanupGame();document.body.classList.remove('spectator-view');document.getElementById('powerHud')?.classList.remove('hidden');document.getElementById('emoteBar')?.classList.remove('hidden');
   if(state.isHost&&roomChannel){try{await sendNetwork({type:'roomClosed'});}catch(e){}}
   if(state.isHost&&directoryChannel&&state.roomCode){try{await directoryChannel.untrack();}catch(e){}}
   if(roomChannel){try{await roomChannel.untrack();}catch(e){}try{await sb().removeChannel(roomChannel);}catch(e){}roomChannel=null;}
-  state.connections=[];state.players=[];state.remotePlayers=[];state.isHost=false;state.roomCode='';state.myId=null;
+  state.connections=[];state.players=[];state.remotePlayers=[];state.isHost=false;state.isSpectator=false;state.roomCode='';state.myId=null;
 }
 
 function leaveGame() {
+  document.body.classList.remove('spectator-view');document.getElementById('powerHud')?.classList.remove('hidden');document.getElementById('emoteBar')?.classList.remove('hidden');
   cleanupNetwork();
   goScreen('gameModeSelect');
 }
@@ -2295,6 +2338,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.15</div>
+<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.16</div>
 </body>
 </html>
