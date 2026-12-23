@@ -98,7 +98,7 @@ function savePlayerName() {
 
 function goScreen(name) {
   if (roomsRefreshTimer) { clearInterval(roomsRefreshTimer); roomsRefreshTimer = null; }
-  if(name==='multiMenu') { setTimeout(refreshPublicRooms,50); roomsRefreshTimer = setInterval(() => { if(state.screen==='multiMenu') refreshPublicRooms(); }, 1500); }
+  if(name==='multiMenu') { setTimeout(refreshPublicRooms,50); }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = document.getElementById(name);
   if (el) el.classList.add('active');
@@ -451,8 +451,11 @@ function renderPublicRooms() {
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refreshPublicRooms(){
-  const box=document.getElementById('publicRooms'); if(box) box.innerHTML='<div class="status-badge wait">در حال دریافت اتاق‌ها...</div>';
-  try { await ensureDirectory(); renderPublicRooms(); } catch(e) { if(box) box.innerHTML='<div class="status-badge err">'+escapeHtml(e.message)+'</div>'; }
+  const box=document.getElementById('publicRooms');
+  if(directoryChannel){renderPublicRooms();return;}
+  if(box) box.innerHTML='<div class="status-badge wait">در حال دریافت اتاق‌ها...</div>';
+  try { await ensureDirectory(); renderPublicRooms(); }
+  catch(e) { if(box) box.innerHTML='<div class="status-badge err">'+escapeHtml(e.message)+'</div>'; }
 }
 function quickJoinRoom(code){joinRoom(code);}
 async function updateDirectoryPresence(){
@@ -485,6 +488,8 @@ async function createRoom(){
     if(directoryRooms.some(r=>r.roomCode===code)) throw new Error('این کد اتاق در حال استفاده است؛ کد دیگری انتخاب کن.');
     roomChannel=sb().channel('snake-room:'+encodeURIComponent(code),{config:{presence:{key:state.myId},broadcast:{self:false}}});
     bindRoomChannel();await subscribeChannel(roomChannel);
+    await new Promise(resolve=>setTimeout(resolve,350));
+    if(roomPlayers().some(p=>p.isHost)) throw new Error('اتاقی با این نام از قبل فعال است؛ نام دیگری انتخاب کن.');
     await updateMyPresence();
     state.players=roomPlayers();
     await updateDirectoryPresence();
