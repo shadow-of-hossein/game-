@@ -1932,7 +1932,7 @@ async function openChessGame(){
     if(e.data==='mazzy-back'){close();window.removeEventListener('message',onChessMessage);}
   });
   try{
-    const response=await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/chess/index.html?v=0.0.15',{cache:'no-store'});
+    const response=await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/chess/index.html?v='+Date.now(),{cache:'no-store'});
     if(!response.ok)throw new Error('دریافت شطرنج ناموفق بود ('+response.status+')');
     frame.srcdoc=await response.text();
   }catch(error){
