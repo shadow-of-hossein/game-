@@ -132,7 +132,7 @@ input[type=color]{padding:2px;width:50px;height:38px;border-radius:12px;cursor:p
   <div id="status">بازی شروع شد</div>
   <div class="topbar"><button class="secondary" id="undoBtn" onclick="undoMove()">↩️ برگشت حرکت</button><button class="secondary" onclick="exitGame()">خروج از بازی</button></div>
 </div></section>
-<div class="footer">مازی | شطرنج · v0.0.18</div>
+<div class="footer">مازی | شطرنج · v0.0.19</div>
 </main>
 <script>
 let ChessClass=null;const chessReady=import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm').then(m=>{ChessClass=m.Chess;return ChessClass;});
@@ -141,7 +141,9 @@ function backToHub(){if(window.parent!==window)window.parent.postMessage('mazzy-
 function toggleMapChoice(){$('mapChoice').hidden=$('playerCount').value!=='3';}
 function toggleLobbyMap(){$('lobbyMapChoice').hidden=cfg.count!==3;}
 const SB_URL='https://xrbokjkknorzxlgklgod.supabase.co',SB_KEY='sb_publishable_17SqcrYkMdRqbGjY0UyYOw_i3w32pG2';
-let sb=null,dir=null,room=null,isHost=false,roomCode='',me={id:'p-'+crypto.randomUUID(),name:new URLSearchParams(location.search).get('playerName')||localStorage.getItem('snakePlayerName')||'بازیکن',color:'#f5f0e6'},players=[],cfg={count:2,map:'triangle',time:0,light:'#e8d8b8',dark:'#80684c',bg:'#101820'};
+function safeSavedPlayerName(){try{return localStorage.getItem('snakePlayerName')||'';}catch(e){return '';}}
+function makePlayerId(){try{if(crypto&&crypto.randomUUID)return crypto.randomUUID();}catch(e){}return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+let sb=null,dir=null,room=null,isHost=false,roomCode='',me={id:'p-'+makePlayerId(),name:new URLSearchParams(location.search).get('playerName')||safeSavedPlayerName()||'بازیکن',color:'#f5f0e6'},players=[],cfg={count:2,map:'triangle',time:0,light:'#e8d8b8',dark:'#80684c',bg:'#101820'};
 let game=null,mode='single',selected=null,variant=null,turn=0,timers=[0,0,0,0],clockTimer=null,lastTick=Date.now(),ended=false,isSpectator=false;
 const pieceChars={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
 function applyColors(light,dark,bg,c1,c2){document.documentElement.style.setProperty('--light',light);document.documentElement.style.setProperty('--dark',dark);document.documentElement.style.setProperty('--bg',bg);document.documentElement.style.setProperty('--p1',c1||'#f5f0e6');document.documentElement.style.setProperty('--p2',c2||'#242a33');document.body.style.background=bg;}
