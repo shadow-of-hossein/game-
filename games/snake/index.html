@@ -859,7 +859,7 @@ async function sendGlobalPing(){
   }catch(e){globalPingValue=null;if(label)label.textContent='پینگ: خطای اتصال';}
 }
 async function ensureGlobalChannel(){
-  if(globalChannel)return;
+  if(globalChannel){await maintenanceTrack();return;}
   globalUserId='maz-'+crypto.randomUUID();
   globalChannel=sb().channel('mazzy-global-users',{config:{presence:{key:globalUserId},broadcast:{self:false}}});
   globalChannel.on('presence',{event:'sync'},()=>{globalOnlineCount=Object.values(globalChannel.presenceState()).flat().length;updateGlobalStatsUI();maintenanceRenderPlayers();});
@@ -874,7 +874,7 @@ async function ensureGlobalChannel(){
     }
   });
   await subscribeChannel(globalChannel);
-  await globalChannel.track({id:globalUserId,name:state.myName,joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
+  await globalChannel.track({id:globalUserId,name:state.myName||'بازدیدکننده',joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
   globalOnlineCount=Object.values(globalChannel.presenceState()).flat().length;updateGlobalStatsUI();
   await new Promise(resolve=>setTimeout(resolve,300));
   sendGlobalPing();
@@ -2061,7 +2061,7 @@ async function maintenanceProbePlayers(){
 }
 let maintenancePresenceSignature='';
 async function maintenanceTrack(){
-  const presence={name:(typeof state!=='undefined'&&state.myName)||'بازیکن',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown'};
+  const presence={name:(typeof state!=='undefined'&&state.myName)||'بازدیدکننده',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown'};
   const signature=JSON.stringify(presence);
   if(signature===maintenancePresenceSignature){maintenanceRenderPlayers();return;}
   const tracked={...presence,updatedAt:Date.now()};
@@ -2178,6 +2178,7 @@ async function repairSystemConnections(){
     if(maintenanceChannel){try{await sb().removeChannel(maintenanceChannel);}catch(e){}maintenanceChannel=null;}
     await ensureGlobalChannel();
     await initGlobalRefresh();
+ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
     const online=globalChannel?.state==='joined'&&maintenanceChannel?.state==='joined';
     if(status)status.textContent=online?'✅ اتصال چت، حضور و هماهنگی رفرش برقرار شد.':'⚠️ بخشی از سرویس‌ها هنوز متصل نیستند.';
     refreshToast(online?'اتصال چت، حضور و هماهنگی برقرار شد.':'برخی سرویس‌ها هنوز متصل نیستند.',!online);
