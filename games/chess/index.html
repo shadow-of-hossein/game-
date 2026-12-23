@@ -31,7 +31,8 @@ button,input,select{font:inherit}button{border:0;border-radius:15px;padding:12px
 <section id="game" class="screen"><div class="panel"><div class="topbar"><span class="badge" id="turnInfo">نوبت سفید</span><span class="badge" id="clock">بدون زمان</span></div><div id="board"></div><div id="variantBoard" class="hidden"></div><div id="status">بازی شروع شد</div><div class="topbar"><button class="secondary" onclick="undoMove()">↩️ برگشت حرکت</button><button class="secondary" onclick="exitGame()">خروج</button></div></div></section>
 <div class="footer">مازی | شطرنج · v0.0.15</div></main>
 <script>
-let ChessClass=null;const chessReady=import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm').then(m=>{ChessClass=m.Chess;return ChessClass;});\nconst $=id=>document.getElementById(id), show=id=>{document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');};
+let ChessClass=null;const chessReady=import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm').then(m=>{ChessClass=m.Chess;return ChessClass;});
+const $=id=>document.getElementById(id), show=id=>{document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');};
 function backToHub(){if(window.parent!==window)window.parent.postMessage('mazzy-back','*');else location.href='../../';}
 function toggleMapChoice(){$('mapChoice').hidden=$('playerCount').value!=='3';}
 function toggleLobbyMap(){$('lobbyMapChoice').hidden=$('lobbyCount').value!=='3';}
