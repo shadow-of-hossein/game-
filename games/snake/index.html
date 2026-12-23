@@ -263,6 +263,12 @@ body.fullscreen-game .gear-icon{display:none}
       <div id="maintenancePlayersList" style="max-height:230px;overflow:auto"></div>
       <p style="font-size:.72rem;color:#9eabb8">IP کاربران از این نسخه دریافت یا ذخیره نمی‌شود.</p>
       <hr style="border-color:#344454;margin:14px 0">
+      <h4 style="color:#ffdc83">🔐 تغییر رمز مدیریت</h4>
+      <p style="color:#cbd5df;font-size:.8rem">رمز فعلی برای تأیید استفاده می‌شود؛ رمز جدید حداقل ۸ نویسه باشد.</p>
+      <input id="refreshNewPin" type="password" minlength="8" maxlength="64" placeholder="رمز جدید" autocomplete="new-password">
+      <input id="refreshNewPinConfirm" type="password" minlength="8" maxlength="64" placeholder="تکرار رمز جدید" autocomplete="new-password">
+      <button class="primary" onclick="changeGlobalPin()">ذخیره رمز جدید</button>
+      <hr style="border-color:#344454;margin:14px 0">
       <h4 style="color:#ffdc83">⏱ رفرش هماهنگ همه کاربران</h4>
       <p style="color:#cbd5df;font-size:.84rem;text-align:center">فاصلهٔ رفرش خودکار (دقیقه)</p>
       <input id="refreshEveryMinutes" type="number" min="1" max="10080" step="1" value="60">
@@ -831,7 +837,7 @@ function renamePlayer(){
   if(!clean){alert('نام نمی‌تواند خالی باشد.');return;}
   state.myName=clean;
   try{localStorage.setItem('snakePlayerName',clean);}catch(e){}
-  if(globalChannel)globalChannel.track({id:globalUserId,name:state.myName,joinedAt:globalJoinedAt,active:maintenanceIsPlaying(),screen:state.screen||'unknown',updatedAt:Date.now()});
+  if(globalChannel)maintenanceTrack();
   if(roomChannel)updateMyPresence();
   updateGlobalStatsUI();
 }
@@ -856,7 +862,7 @@ async function ensureGlobalChannel(){
   if(globalChannel)return;
   globalUserId='maz-'+crypto.randomUUID();
   globalChannel=sb().channel('mazzy-global-users',{config:{presence:{key:globalUserId},broadcast:{self:false}}});
-  globalChannel.on('presence',{event:'sync'},()=>{globalOnlineCount=Object.values(globalChannel.presenceState()).flat().length;updateGlobalStatsUI();});
+  globalChannel.on('presence',{event:'sync'},()=>{globalOnlineCount=Object.values(globalChannel.presenceState()).flat().length;updateGlobalStatsUI();maintenanceRenderPlayers();});
   globalChannel.on('broadcast',{event:'chat'},({payload})=>appendChatMessage(payload));
   globalChannel.on('broadcast',{event:'latency'},async({payload})=>{
     if(payload?.kind==='ping'&&payload.from!==globalUserId){
@@ -2027,7 +2033,7 @@ function maintenanceRenderPlayers(){
     return;
   }
   box.innerHTML=list.map(p=>{
-    const online=Date.now()-(Number(p.updatedAt)||0)<30000;
+    const online=true;
     const screenName=String(p.screen||'').replace(/[<>]/g,'').slice(0,30);
     return '<div style="background:linear-gradient(135deg,#193443,#14232e);border:1px solid #3c6170;border-radius:14px;padding:11px;margin:7px 0;font-size:.82rem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(p.name||'بازیکن ناشناس')+'</b><span style="color:'+(online?'#83e6a8':'#f3c36c')+'">'+(online?'● آنلاین':'● وضعیت نامشخص')+'</span></div><div style="color:#bdcbd8;margin-top:6px">'+(p.active?'🎮 در حال بازی':'🟡 در منو')+(screenName?' · '+escapeHtml(screenName):'')+'</div></div>';
   }).join('');
@@ -2053,13 +2059,18 @@ async function maintenanceProbePlayers(){
   }
   maintenanceRenderPlayers();
 }
+let maintenancePresenceSignature='';
 async function maintenanceTrack(){
-  const presence={name:(typeof state!=='undefined'&&state.myName)||'بازیکن',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown',updatedAt:Date.now()};
+  const presence={name:(typeof state!=='undefined'&&state.myName)||'بازیکن',active:maintenanceIsPlaying(),screen:(typeof state!=='undefined'&&state.screen)||'unknown'};
+  const signature=JSON.stringify(presence);
+  if(signature===maintenancePresenceSignature){maintenanceRenderPlayers();return;}
+  const tracked={...presence,updatedAt:Date.now()};
   try{
-    if(maintenanceChannel)await maintenanceChannel.track({id:maintenanceClientId,...presence});
-    if(globalChannel)await globalChannel.track({id:globalUserId,...presence,joinedAt:globalJoinedAt});
+    if(maintenanceChannel)await maintenanceChannel.track({id:maintenanceClientId,...tracked});
+    if(globalChannel)await globalChannel.track({id:globalUserId,...tracked,joinedAt:globalJoinedAt});
+    maintenancePresenceSignature=signature;
     maintenanceRenderPlayers();
-  }catch(e){console.warn('Maintenance presence:',e);const summary=document.getElementById('maintenancePlayersSummary');if(summary)summary.textContent='خطا در ثبت حضور: '+(e.message||e);}
+  }catch(e){maintenancePresenceSignature='';console.warn('Maintenance presence:',e);const summary=document.getElementById('maintenancePlayersSummary');if(summary)summary.textContent='خطا در ثبت حضور: '+(e.message||e);}
 }
 function maintenanceSetChessActive(active){
   maintenanceChessActive=!!active;
@@ -2196,6 +2207,24 @@ async function verifyRefreshAdmin(){
     if(maintenanceSchedule?.refresh_minutes)document.getElementById('refreshEveryMinutes').value=maintenanceSchedule.refresh_minutes;
   }catch(e){status.textContent='خطا در بررسی رمز: '+(e.message||e);}
 }
+async function changeGlobalPin(){
+  const currentPin=document.getElementById('refreshAdminPin').value;
+  const newPin=document.getElementById('refreshNewPin').value;
+  const confirmPin=document.getElementById('refreshNewPinConfirm').value;
+  const status=document.getElementById('refreshAdminStatus');
+  if(newPin.length<8||newPin.length>64){status.textContent='رمز جدید باید بین ۸ تا ۶۴ نویسه باشد.';return;}
+  if(newPin!==confirmPin){status.textContent='تکرار رمز با رمز جدید یکسان نیست.';return;}
+  status.textContent='در حال تغییر رمز مدیریت...';
+  try{
+    const {data,error}=await sb().rpc('change_global_refresh_pin',{p_current_pin:currentPin,p_new_pin:newPin});
+    if(error)throw error;
+    if(data!==true)throw new Error('تغییر رمز تأیید نشد.');
+    document.getElementById('refreshAdminPin').value=newPin;
+    document.getElementById('refreshNewPin').value='';
+    document.getElementById('refreshNewPinConfirm').value='';
+    status.textContent='✅ رمز مدیریت تغییر کرد. از این به بعد با رمز جدید وارد شو.';
+  }catch(e){status.textContent='تغییر رمز ناموفق بود: '+(e.message||e);}
+}
 async function saveGlobalRefresh(){
   const pin=document.getElementById('refreshAdminPin').value;
   const minutes=Math.floor(Number(document.getElementById('refreshEveryMinutes').value));
@@ -2223,7 +2252,8 @@ async function cancelGlobalRefresh(){
 async function initGlobalRefresh(){
   try{
     maintenanceChannel=sb().channel('mazzy-online-users-v2',{config:{presence:{key:maintenanceClientId},broadcast:{self:false}}});
-    maintenanceChannel.on('presence',{event:'sync'},()=>{maintenanceTrack();maintenanceCheck();maintenanceRenderPlayers();});
+    maintenancePresenceSignature='';
+    maintenanceChannel.on('presence',{event:'sync'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
     maintenanceChannel.on('presence',{event:'join'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
     maintenanceChannel.on('presence',{event:'leave'},()=>{maintenanceCheck();maintenanceRenderPlayers();});
     maintenanceChannel.on('broadcast',{event:'admin-ping'},async({payload})=>{
@@ -2243,7 +2273,7 @@ async function initGlobalRefresh(){
     await maintenanceLoadSchedule();
     maintenanceRenderPlayers();
     if(maintenancePoll)clearInterval(maintenancePoll);
-    maintenancePoll=setInterval(()=>{maintenanceTrack();maintenanceLoadSchedule();maintenanceRenderPlayers();},15000);
+    maintenancePoll=setInterval(()=>{maintenanceLoadSchedule();maintenanceRenderPlayers();},30000);
     if(maintenancePingTimer)clearInterval(maintenancePingTimer);
     maintenancePingTimer=setInterval(maintenanceProbePlayers,10000);
     window.addEventListener('message',e=>{
