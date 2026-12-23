@@ -582,7 +582,7 @@ const POWERS = {
   bite: { name:'گاز گرفتن', emoji:'🦷', duration:4500, cooldown:18000, desc:'با برخورد به بدن حریف، بخشی از مارش کوتاه می‌شه و امتیاز می‌گیری.' },
   speed: { name:'سرعت انفجاری', emoji:'⚡', duration:5000, cooldown:20000, desc:'برای چند ثانیه سریع‌تر حرکت می‌کنی.' },
   magnet: { name:'جذب میوه‌های مثبت', emoji:'🧲', duration:6500, cooldown:24000, desc:'میوه‌های مثبت اطرافت به سمت سرت کشیده می‌شن.' },
-  shield: { name:'سپر ضدگاز', emoji:'🛡️', duration:5000, cooldown:23000, desc:'برای چند ثانیه در برابر گاز گرفتن محافظت می‌شی.' },
+  shield: { name:'سپر آبی', emoji:'🛡️', duration:5000, cooldown:23000, desc:'مثل سپر آبی داخل بازی، برای چند ثانیه از برخوردها محافظت می‌شی و رنگ مارت آبی می‌شه.' },
   double: { name:'امتیاز دوبرابر', emoji:'💎', duration:6500, cooldown:25000, desc:'برای چند ثانیه امتیاز میوه‌ها دو برابر می‌شه.' },
   teleport: { name:'تلپورت', emoji:'🌀', duration:1200, cooldown:26000, desc:'یک جهش سریع به جلو انجام می‌دی.' },
   grow: { name:'رشد ناگهانی', emoji:'🌱', duration:1200, cooldown:28000, desc:'چهار بخش به طول مارت اضافه می‌شه.' },
@@ -1573,7 +1573,7 @@ function moveSnake() {
   }
 
   if (state.gameMode === 'multi') {
-    sendState({type:'state',snake:state.snake,direction:state.direction,score:state.score,active:state.gameActive,invisible:isPowerActive('invisible'),shieldActive:isPowerActive('shield'),bots:state.isHost?state.bots.map(b=>({...b,snake:b.snake.map(seg=>({...seg}))})):undefined,gridSize:state.settings.gridSize});
+    sendState({type:'state',snake:state.snake,direction:state.direction,score:state.score,active:state.gameActive,invisible:isPowerActive('invisible'),shieldActive:state.shieldMoves>0,bots:state.isHost?state.bots.map(b=>({...b,snake:b.snake.map(seg=>({...seg}))})):undefined,gridSize:state.settings.gridSize});
   }
 }
 
@@ -1792,6 +1792,7 @@ function drawGame() {
 
 function drawSnake(snake, color, direction, isMe) {
   if (snake.length === 0) return;
+  if (isMe && state.shieldMoves > 0) color = '#2196f3';
   const cs = state.cellSize;
   const ctx = state.ctx;
 
@@ -1840,9 +1841,9 @@ function drawSnake(snake, color, direction, isMe) {
   if (isMe && state.shieldMoves > 0) {
     ctx.save();
     const glow = 0.6 + 0.35 * Math.sin(state.tick * 0.3);
-    ctx.strokeStyle = `rgba(255, 215, 0, ${glow})`;
+    ctx.strokeStyle = `rgba(33, 150, 243, ${glow})`;
     ctx.lineWidth = cs * 0.18;
-    ctx.shadowColor = 'gold';
+    ctx.shadowColor = '#2196f3';
     ctx.shadowBlur = cs * 0.6;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -2360,6 +2361,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.17</div>
+<div style="position:fixed;bottom:5px;left:8px;color:#aaa;font-size:10px;opacity:.65;z-index:5">v0.0.18</div>
 </body>
 </html>
