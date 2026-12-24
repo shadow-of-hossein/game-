@@ -258,6 +258,54 @@ html.snake-standalone #refreshAdminModal,
 html.snake-standalone #refreshPendingNotice { display:none !important; }
 </style>
 <script>document.documentElement.classList.add('snake-standalone');</script>
+
+<style id="mazzy-snake-polish-v031">
+:root{color-scheme:dark;--mz-bg:#080b09;--mz-panel:#111713;--mz-gold:#d9b86c}
+html,body{background:#080b09}
+body{background:radial-gradient(ellipse at 50% -18%,#26372b 0%,#111a14 42%,#080b09 100%)!important;color:#f2eee3;font-family:Tahoma,'Segoe UI',sans-serif}
+.screen{max-width:680px;gap:14px}
+.card,.modal-card,.rank-card{background:linear-gradient(155deg,rgba(23,31,25,.98),rgba(12,17,14,.98));border:1px solid #d9b86c66;border-radius:24px;box-shadow:0 18px 48px #0009,inset 0 1px #ffffff0b}
+.card{padding:clamp(16px,4vw,26px)}
+h1,h2,h3{color:#ead39a}
+p{color:#a4aaa0;line-height:1.85}
+button{border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(145deg,#29352d,#1b241e);color:#f3eee1;min-height:44px;box-shadow:0 5px 14px #0004}
+button.primary{background:linear-gradient(135deg,#e1c47e,#b38a45);color:#17170f;border:1px solid #f0d99c;box-shadow:0 7px 18px #9a77352b}
+button.blue{background:linear-gradient(135deg,#456b50,#294a35);color:#f3f5ed;border-color:#75947a}
+button.secondary{background:#202a23;color:#d9dfd6;border-color:#ffffff18}
+button.danger{background:linear-gradient(135deg,#783b36,#512925);border-color:#a65d52}
+input,select{background:#101712;border:1px solid #596653;border-radius:13px;color:#f4f0e5;min-height:42px}
+input:focus,select:focus{border-color:#d9b86c;box-shadow:0 0 0 3px #d9b86c22}
+.setting-row,.feature-item,.player-item,.score-item{background:#0d140f;border:1px solid #ffffff12;border-radius:15px}
+.setting-row label,.feature-item .info .title{color:#e8dfc7}
+.section-title{color:#d8b96f;border-color:#d8b96f}
+.color-option.selected{border-color:#e6c77e;box-shadow:0 0 0 3px #d9b86c2b}
+.status-badge{background:#0b120d;border-color:#ffffff18;border-radius:13px}
+.game-header{background:#0b120def;border:1px solid #d9b86c66;border-radius:16px}
+.timer-display{background:#090e0b;color:#e4c47b;border-color:#d9b86c66;border-radius:12px}
+#gameCanvas{border:1px solid #d9b86c99;box-shadow:0 12px 34px #0009}
+.footer{color:#899283;letter-spacing:.35px}
+html.snake-standalone #manualRefreshButton,
+html.snake-standalone #globalChatButton{display:none!important}
+body.fullscreen-game{background:#070a08!important;overflow:hidden!important;padding:0!important}
+body.fullscreen-game #gameScreen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;padding:0;gap:0;display:flex;align-items:stretch;overflow:hidden;background:radial-gradient(ellipse at center,#18251b 0%,#080b09 72%)}
+body.fullscreen-game .game-header{position:absolute;z-index:5;top:max(6px,env(safe-area-inset-top));left:10px;right:10px;height:42px;min-height:42px;padding:4px 8px;border-radius:13px;background:#101712f2;border:1px solid #d9b86c66;box-shadow:0 6px 20px #0007}
+body.fullscreen-game #playerProfile{font-size:.7rem!important}
+body.fullscreen-game #scoresContainer{flex:1;min-width:0;overflow:hidden;flex-wrap:nowrap!important}
+body.fullscreen-game .score-item{padding:3px 6px;font-size:.68rem;gap:3px}
+body.fullscreen-game .score-color{width:10px;height:10px}
+body.fullscreen-game .timer-display{padding:4px 7px;font-size:.78rem}
+body.fullscreen-game #gameCanvas{position:absolute;left:50%;top:calc(50% - 20px);transform:translate(-50%,-50%);width:min(calc(100vw - 20px),calc(100dvh - 170px),640px)!important;height:min(calc(100vw - 20px),calc(100dvh - 170px),640px)!important;max-width:none;max-height:none;aspect-ratio:1/1;border-radius:14px;box-shadow:0 0 0 1px #d9b86c88,0 16px 42px #000a;touch-action:none!important}
+body.fullscreen-game #powerHud{position:absolute;z-index:6;left:10px;right:10px;bottom:max(48px,calc(env(safe-area-inset-bottom) + 42px));width:auto;margin:0!important;min-height:44px;background:#101712f2;border:1px solid #ffffff20;border-radius:13px}
+body.fullscreen-game #powerUseBtn{width:42px!important;height:42px!important;min-height:42px!important}
+body.fullscreen-game #emoteBar{position:absolute;z-index:6;left:8px;right:8px;bottom:max(4px,env(safe-area-inset-bottom));margin:0!important;gap:4px;justify-content:center;overflow-x:auto;flex-wrap:nowrap!important}
+body.fullscreen-game #emoteBar button{min-height:32px;padding:3px 7px;font-size:.92rem;border-radius:10px}
+body.fullscreen-game #gameScreen>.danger{display:none!important}
+body.fullscreen-game .gear-icon,
+body.fullscreen-game #globalChatButton,
+body.fullscreen-game #manualRefreshButton{display:none!important}
+@media(max-width:420px){.card{border-radius:21px}body.fullscreen-game #playerProfile{display:none!important}body.fullscreen-game .score-item{font-size:.62rem;padding:2px 4px}}
+</style>
+
 </head>
 <body>
 
@@ -1402,7 +1450,8 @@ function updateCanvasSize() {
   let cssW,cssH;
   if(state.settings.displayMode==='fullscreen'){
     document.body.classList.add('fullscreen-game');
-    cssW=Math.max(220,vw-16);cssH=Math.max(180,vh-160);
+    const side=Math.max(180,Math.min(vw-20,vh-170,640));
+    cssW=side;cssH=side;
   }else{
     document.body.classList.remove('fullscreen-game');
     const base=Math.max(240,Math.min(vw-30,vh-260,400));cssW=base;cssH=base;
@@ -2448,6 +2497,6 @@ initGlobalRefresh();
 ensureGlobalChannel().catch(e=>console.warn('Global presence unavailable:',e));
 
 </script>
-<div class="footer">نسخه بازی مار · v0.0.29</div>
+<div class="footer">نسخه بازی مار · v0.0.31</div>
 </body>
 </html>
