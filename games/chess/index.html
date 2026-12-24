@@ -468,4 +468,36 @@ function setupName(){let saved=new URLSearchParams(location.search).get('playerN
 setupName();$('playerNameInput').addEventListener('keydown',e=>{if(e.key==='Enter')savePlayerName();});
 const oldShow=show;window.show=function(id){oldShow(id);if(id==='multiMenu')refreshRooms();};
 window.addEventListener('beforeunload',()=>{if(room&&!isHost)room.untrack();if(dir&&isHost)dir.untrack();});
-</script></body></html>
+</script>
+<style id="mazzy-royal-reference">
+/* Royal reference theme — matched to nb.html */
+:root{color-scheme:dark;--royal-bg:#0a1f0a;--royal-card:rgba(15,20,30,.96);--royal-gold:#ffd966;--royal-orange:#f5a623;--royal-orange2:#ff8c00;--royal-ink:#1a1a2e;--royal-muted:#9ba3b5}
+html{background:var(--royal-bg)}
+body{background:var(--royal-bg)!important;color:#fff;font-family:'Segoe UI','Vazirmatn',Tahoma,sans-serif}
+h1,h2,h3{color:#ffdd77}
+.card,.panel,.settings-card,.game-card,.modal-card,.dialog,.room-card,.lobby-card,.menu-card,.section-card{background:var(--royal-card)!important;border:2px solid var(--royal-gold)!important;border-radius:28px!important;box-shadow:0 16px 36px #0009!important;backdrop-filter:blur(10px)}
+button,.btn,.action-btn,.menu-btn{font-family:inherit;border:0;border-radius:28px;transition:transform .15s,filter .15s,box-shadow .15s}
+button:active,.btn:active,.action-btn:active,.menu-btn:active{transform:scale(.97)}
+button.primary,.btn-primary,.primary,.start-btn,.confirm-btn,.create-btn{background:linear-gradient(135deg,var(--royal-orange),var(--royal-orange2))!important;color:var(--royal-ink)!important;font-weight:800;box-shadow:0 4px 14px #f5a62355}
+button.secondary,.btn-secondary,.secondary,.back-btn{background:#2c2f3f!important;color:#fff!important}
+button.danger,.btn-danger,.danger{background:#8a2c2c!important;color:#fff!important}
+button.blue,.btn-blue{background:linear-gradient(135deg,#3a7fdf,#2a5fbf)!important;color:#fff!important}
+button:disabled,.btn:disabled{opacity:.42}
+input:not([type=color]):not([type=checkbox]),select,textarea{background:#1e2232!important;border:2px solid #ffaa55!important;border-radius:22px!important;color:#fff!important;font-family:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--royal-gold)!important;box-shadow:0 0 9px #ffd96644}
+input::placeholder,textarea::placeholder{color:#85899a}
+.setting-row,.setting-item,.option-row,.form-row,.stat-row{background:#0005!important;border:1px solid #ffffff12;border-radius:18px!important;padding:9px 12px}
+.section-title,.subheading,.group-title{color:#ffaa44!important;border-right:3px solid #ffaa44;padding-right:8px}
+.status,.status-badge,.badge,.tag{border-radius:18px}
+.status-badge,.status{background:#0008;border:1px solid #ffffff18}
+.color-option,.color-swatch{border:3px solid #ffffffcc}
+.color-option.selected,.color-swatch.selected,.selected{outline-color:#ffd700!important;box-shadow:0 0 12px #ffd700!important}
+.room-row,.room-item,.player-item,.list-item,.power-item,.feature-item{background:#0006!important;border:1px solid #ffffff14!important;border-radius:18px!important}
+.modal,.overlay,.popup-backdrop{backdrop-filter:blur(12px);background:#000e}
+.modal-card,.dialog,.popup{background:#0d1f2d!important;border:2px solid var(--royal-gold)!important;border-radius:30px!important}
+.version,.footer-version{color:#8b93a5}
+a{color:#ffd966}
+hr{border-color:#ffffff20}
+@media(max-width:600px){body{padding-left:10px;padding-right:10px}.card,.panel,.settings-card,.game-card{border-radius:24px!important;padding:15px!important}button,.btn{min-height:42px}}
+</style>
+</body></html>
