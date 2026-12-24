@@ -56,7 +56,32 @@ input[type=color]{padding:2px;width:50px;height:38px;border-radius:12px;cursor:p
 .footer{text-align:center;color:#829187;font-size:.74rem;margin:16px}
 .section-title{color:#ffaa44;font-size:.82rem;margin:14px 0 5px;padding-right:8px;border-right:3px solid #ffaa44}
 @media(max-width:420px){body{padding:60px 8px 28px}.panel{border-radius:22px;padding:13px}.field{gap:7px}.field label{font-size:.8rem}.field select,.field input[type=text]{width:54%;font-size:.82rem}button{padding:11px 13px;font-size:.9rem}.topbar{justify-content:center}}
-</style></head>
+</style>
+<style id="mazzy-chess-polish-v031">
+:root{color-scheme:dark;--gold:#d9b86c;--light:#e6d9bb;--dark:#62533d}
+html,body{background:#080b09}
+body{background:radial-gradient(ellipse at 50% -18%,#26372b 0%,#111a14 42%,#080b09 100%)!important;color:#f2eee3;font-family:Tahoma,'Segoe UI',sans-serif}
+.wrap{width:min(760px,100%)}
+.panel{background:linear-gradient(155deg,rgba(23,31,25,.98),rgba(12,17,14,.98));border:1px solid #d9b86c66;border-radius:24px;box-shadow:0 18px 48px #0009,inset 0 1px #ffffff0b}
+h1,h2,h3{color:#ead39a}
+p{color:#a4aaa0;line-height:1.85}
+button{border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(145deg,#29352d,#1b241e);color:#f3eee1;min-height:44px;box-shadow:0 5px 14px #0004}
+button.primary{background:linear-gradient(135deg,#e1c47e,#b38a45);color:#17170f;border:1px solid #f0d99c}
+button.blue{background:linear-gradient(135deg,#456b50,#294a35);color:#f3f5ed;border-color:#75947a}
+button.secondary{background:#202a23;color:#d9dfd6;border-color:#ffffff18}
+input,select{background:#101712;border:1px solid #596653;border-radius:13px;color:#f4f0e5;min-height:42px}
+input:focus,select:focus{border-color:#d9b86c;box-shadow:0 0 0 3px #d9b86c22}
+.field{background:#0d140f;border:1px solid #ffffff12;border-radius:14px}
+.section-title{color:#d8b96f;border-color:#d8b96f}
+.topbar{background:#0d140fee;border:1px solid #d9b86c55;border-radius:14px}
+#board{border:1px solid #d9b86c99;border-radius:10px;box-shadow:0 14px 36px #0009;overflow:hidden}
+.square{transition:filter .12s,transform .12s}
+.square:active{filter:brightness(1.15)}
+.status-badge,.field{border-radius:14px}
+@media(max-width:480px){body{padding:56px 9px max(24px,env(safe-area-inset-bottom))}.panel{border-radius:20px;padding:14px}.wrap{width:100%}}
+</style>
+
+</head>
 <body><main class="wrap">
 <section id="nameSetup" class="screen active"><div class="panel" style="text-align:center">
   <h1>♟️ شطرنج مازی</h1><h2>👤 نام بازیکن</h2><p>برای ورود به دنیای شطرنج، نامت را وارد کن.</p>
