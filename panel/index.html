@@ -245,6 +245,41 @@ body.fullscreen-game .gear-icon{display:none}
  .profile-setting label{color:#dfe9df;font-size:.82rem}
  .profile-setting select,.profile-setting input[type=color]{width:130px;margin:0}
 </style>
+
+<style id="mazzy-polish-v031">
+:root{color-scheme:dark;--mz-bg:#080b09;--mz-panel:#111713;--mz-panel-2:#171f19;--mz-gold:#d9b86c;--mz-gold-soft:#a88b4e;--mz-text:#f2eee3;--mz-muted:#a4aaa0;--mz-green:#315d43}
+html{background:var(--mz-bg)}
+body{background:radial-gradient(ellipse at 50% -18%,#26372b 0%,#111a14 42%,#080b09 100%)!important;color:var(--mz-text);font-family:Tahoma,'Segoe UI',sans-serif}
+.screen{max-width:680px;gap:14px}
+.card,.modal-card,.rank-card{background:linear-gradient(155deg,rgba(23,31,25,.98),rgba(12,17,14,.98));border:1px solid rgba(217,184,108,.38);border-radius:24px;box-shadow:0 18px 48px #0009,inset 0 1px #ffffff0b;backdrop-filter:blur(16px)}
+.card{padding:clamp(16px,4vw,26px)}
+h1,h2,h3{color:#ead39a;letter-spacing:-.3px}
+p{color:var(--mz-muted);line-height:1.85}
+button{border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(145deg,#29352d,#1b241e);color:#f3eee1;min-height:44px;box-shadow:0 5px 14px #0004}
+button.primary{background:linear-gradient(135deg,#e1c47e,#b38a45);color:#17170f;border:1px solid #f0d99c;box-shadow:0 7px 18px #9a77352b}
+button.blue{background:linear-gradient(135deg,#456b50,#294a35);color:#f3f5ed;border-color:#75947a}
+button.secondary{background:#202a23;color:#d9dfd6;border-color:#ffffff18}
+button.danger{background:linear-gradient(135deg,#783b36,#512925);border-color:#a65d52}
+input,select{background:#101712;border:1px solid #596653;border-radius:13px;color:#f4f0e5;min-height:42px}
+input:focus,select:focus{border-color:var(--mz-gold);box-shadow:0 0 0 3px #d9b86c22}
+.setting-row,.feature-item,.player-item,.score-item{background:#0d140f;border:1px solid #ffffff12;border-radius:15px}
+.setting-row label,.feature-item .info .title{color:#e8dfc7}
+.section-title{color:#d8b96f;border-color:#d8b96f}
+.color-option.selected{border-color:#e6c77e;box-shadow:0 0 0 3px #d9b86c2b}
+.status-badge{background:#0b120d;border-color:#ffffff18;border-radius:13px}
+.game-header{background:#0b120def;border:1px solid #d9b86c55;border-radius:16px}
+.timer-display{background:#090e0b;color:#e4c47b;border-color:#d9b86c66;border-radius:12px}
+#gameCanvas{border:1px solid #d9b86c88;box-shadow:0 12px 34px #0009}
+#globalChatButton,#manualRefreshButton{border-radius:14px}
+.footer{color:#788477;letter-spacing:.3px}
+#gameLibrary .game-ready,#gameLibrary .game-soon{border-radius:15px}
+@media(max-width:480px){body{padding-left:10px!important;padding-right:10px!important}.card{border-radius:21px}.screen{gap:10px}button.primary{min-height:48px}}
+body:has(#mazzySnakeOverlay) #globalChatButton,
+body:has(#mazzySnakeOverlay) #manualRefreshButton,
+body:has(#mazzyChessOverlay) #globalChatButton,
+body:has(#mazzyChessOverlay) #manualRefreshButton{display:none!important}
+</style>
+
 </head>
 <body>
 
@@ -291,12 +326,12 @@ body.fullscreen-game .gear-icon{display:none}
 <button id="globalChatButton" type="button" onclick="openChat()">💬 چت</button>
 
 <!-- PLAYER NAME -->
-<div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
+<div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 مازی | بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
 
 <!-- MAIN MENU -->
 <div class="screen" id="mainMenu">
   <div class="card" style="text-align:center;">
-    <h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1>
+    <h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 مازی | بازی</h1>
     <p style="color:#889; margin:8px 0 18px; font-size:0.9rem;">بازی نوستالژی با قابلیت‌های ویژه</p>
     <button class="primary" onclick="goScreen('singleSetup')">🎮 تک‌نفره</button>
     <div style="height:8px;"></div>
