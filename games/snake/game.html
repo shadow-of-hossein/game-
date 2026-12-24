@@ -18,13 +18,20 @@ html.snake-standalone .gear-icon,html.snake-standalone #globalChatButton,html.sn
 (async function(){
  const base='https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/snake/';
  const get=async file=>{const r=await fetch(base+file+'?v=0.0.30',{cache:'no-store'});if(!r.ok)throw new Error('بارگذاری '+file+' ناموفق بود ('+r.status+')');return r.text();};
+ const loadClassicScript=js=>new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+  const tag=document.createElement('script');tag.src=url;
+  tag.onload=()=>{URL.revokeObjectURL(url);resolve();};
+  tag.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('اجرای یکی از بخش‌های بازی ناموفق بود'));};
+  document.body.appendChild(tag);
+ });
  try{
-  const [css,ui,js]=await Promise.all([get('game.css'),get('game-ui.html'),get('game.js')]);
+  const files=['snake-state.js','snake-online.js','snake-engine.js','snake-render.js','snake-results.js'];
+  const [css,ui,...modules]=await Promise.all([get('game.css'),get('game-ui.html'),...files.map(get)]);
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   document.getElementById('snakeAppMount').innerHTML=ui;
-  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';s.onload=resolve;s.onerror=()=>reject(new Error('کتابخانه اتصال آنلاین بارگذاری نشد'));document.head.appendChild(s);});
-  const blob=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
-  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=blob;s.onload=()=>{URL.revokeObjectURL(blob);resolve();};s.onerror=()=>reject(new Error('بارگذاری منطق بازی ناموفق بود'));document.body.appendChild(s);});
+  await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';tag.onload=resolve;tag.onerror=()=>reject(new Error('کتابخانه اتصال آنلاین بارگذاری نشد'));document.head.appendChild(tag);});
+  for(const moduleCode of modules)await loadClassicScript(moduleCode);
   document.dispatchEvent(new Event('mazzy:snake-ready'));
  }catch(e){document.getElementById('snakeAppMount').innerHTML='<div style="color:white;text-align:center;padding:24px;direction:rtl">خطا در بارگذاری بازی مار<br><small>'+String(e.message||e)+'</small></div>';console.error(e);}
 })();
