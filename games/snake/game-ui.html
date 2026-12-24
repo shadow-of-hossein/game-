@@ -1,0 +1,306 @@
+<div id="refreshActionToast" role="status" aria-live="polite"></div>
+<div id="refreshPendingNotice">⏳ رفرش سراسری در انتظار پایان بازی‌های فعال است.</div>
+<div id="refreshAdminModal">
+  <div id="refreshAdminCard">
+    <h3>📌 مدیریت رفرش مازی</h3>
+    <div id="refreshPinStage">
+      <p style="color:#cbd5df;text-align:center;font-size:.85rem">برای ورود، رمز مدیریت را وارد کن.</p>
+      <input id="refreshAdminPin" type="password" placeholder="رمز PIN" autocomplete="off">
+      <button class="primary" style="margin-top:8px" onclick="verifyRefreshAdmin()">ورود</button>
+    </div>
+    <div id="refreshSettingsStage" class="hidden">
+      <h4 style="color:#ffdc83">🛠 تعمیر و بررسی اتصال</h4>
+      <button class="primary" onclick="repairSystemConnections()">🔧 بررسی و بازسازی اتصال‌های مازی</button>
+      <div id="systemConnectionStatus" class="status-badge" style="margin:8px 0">وضعیت اتصال هنوز بررسی نشده است.</div>
+      <h4 style="color:#ffdc83;margin-top:16px">👥 کاربران متصل</h4>
+      <div id="maintenancePlayersSummary" style="font-size:.8rem;color:#cbd5df;margin:6px 0">در حال دریافت فهرست کاربران...</div>
+      <div id="maintenancePlayersList" style="max-height:230px;overflow:auto"></div>
+      <p style="font-size:.72rem;color:#9eabb8">IP کاربران از این نسخه دریافت یا ذخیره نمی‌شود.</p>
+      <hr style="border-color:#344454;margin:14px 0">
+      <h4 style="color:#ffdc83">🔐 تغییر رمز مدیریت</h4>
+      <p style="color:#cbd5df;font-size:.8rem">رمز فعلی برای تأیید استفاده می‌شود؛ رمز جدید حداقل ۸ نویسه باشد.</p>
+      <input id="refreshNewPin" type="password" minlength="8" maxlength="64" placeholder="رمز جدید" autocomplete="new-password">
+      <input id="refreshNewPinConfirm" type="password" minlength="8" maxlength="64" placeholder="تکرار رمز جدید" autocomplete="new-password">
+      <button class="primary" onclick="changeGlobalPin()">ذخیره رمز جدید</button>
+      <hr style="border-color:#344454;margin:14px 0">
+      <h4 style="color:#ffdc83">⏱ رفرش هماهنگ همه کاربران</h4>
+      <p style="color:#cbd5df;font-size:.84rem;text-align:center">فاصلهٔ رفرش خودکار (دقیقه)</p>
+      <input id="refreshEveryMinutes" type="number" min="1" max="10080" step="1" value="60">
+      <div id="refreshCurrentSchedule" style="font-size:.8rem;color:#b9c8d6;text-align:center;margin:8px 0">وضعیت زمان‌بندی در حال دریافت...</div>
+      <button class="primary" onclick="saveGlobalRefresh()">فعال‌سازی زمان‌بندی</button>
+      <button class="secondary" onclick="cancelGlobalRefresh()" style="width:100%;margin-top:8px">لغو زمان‌بندی</button>
+    </div>
+    <div id="refreshAdminStatus"></div>
+    <div class="refresh-actions"><button class="secondary" onclick="closeRefreshAdmin()">بستن</button></div>
+  </div>
+</div>
+<div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div>
+
+<!-- PLAYER NAME -->
+<div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
+
+<!-- MAIN MENU -->
+<div class="screen" id="mainMenu">
+  <div class="card" style="text-align:center;">
+    <h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1>
+    <p style="color:#889; margin:8px 0 18px; font-size:0.9rem;">بازی نوستالژی با قابلیت‌های ویژه</p>
+    <button class="primary" onclick="goScreen('singleSetup')">🎮 تک‌نفره</button>
+    <div style="height:8px;"></div>
+    <button class="primary blue" onclick="goScreen('multiMenu')">🌐 چندنفره</button>
+    <div style="height:8px;"></div><button class="secondary" onclick="goScreen('gameLibrary')">🕹️ لیست بازی‌ها</button>
+  </div>
+</div>
+<div class="screen" id="gameLibrary"><div class="card" style="text-align:center;">
+  <h2>🕹️ لیست بازی‌ها</h2>
+  <button class="primary" onclick="openSnakeGame()">🐍 بازی مار</button>
+  <button class="primary" onclick="openChessGame()">♟️ شطرنج</button>
+  <div class="game-soon">🚀 بازی تانک <span>به زودی</span></div>
+  <div class="game-soon">🪜 مار و پله <span>به زودی</span></div>
+  <div class="game-soon">🎲 منچ <span>به زودی</span></div>
+  <div class="game-soon">🃏 پاسور <span>به زودی</span></div>
+  <button class="secondary" onclick="goScreen('nameSetup')" style="width:100%;margin-top:8px;">بازگشت</button>
+</div></div>
+<div class="screen" id="chatScreen"><div class="card" style="width:min(560px,100%);"><h2>💬 چت جمعی مازی</h2><p style="color:#aaa;text-align:center;font-size:.8rem">پیام‌ها برای همهٔ کاربران آنلاین بازی نمایش داده می‌شود.</p><div id="chatOnlineCount" class="status-badge ok">کاربران آنلاین: ۰</div><div id="chatMessages" style="height:48vh;min-height:220px;overflow-y:auto;background:#07131d;border:1px solid #345;border-radius:16px;padding:10px;margin:10px 0;"></div><div style="display:flex;gap:8px;"><input id="chatInput" maxlength="300" placeholder="پیامت رو بنویس..." style="flex:1;min-width:0"><button class="primary" onclick="sendChatMessage()" style="width:auto">ارسال</button></div><button class="secondary" onclick="closeChat()" style="width:100%;margin-top:10px;">بازگشت</button></div></div>
+
+<div class="screen" id="snakeNameSetup"><div class="card" style="text-align:center;"><h2>🐍 بازی مار</h2><h3>👤 نام بازیکن</h3><input type="text" id="snakePlayerNameInput" maxlength="24" placeholder="نامت را وارد کن" autocomplete="nickname"><button class="primary" onclick="saveSnakePlayerName()">ورود به بازی</button><button class="secondary" onclick="goScreen('gameLibrary')" style="width:100%;margin-top:10px;">بازگشت به فهرست بازی‌ها</button></div></div>
+
+<div class="screen" id="gameModeSelect"><div class="card" style="text-align:center;"><h2>🐍 بازی مار</h2><p style="color:#aab;margin:8px 0 18px;">نوع بازی را انتخاب کن</p><button class="primary" onclick="selectGameMode('single')">🎮 تک‌نفره</button><div style="height:8px"></div><button class="primary blue" onclick="selectGameMode('multi')">🌐 چندنفره</button><button class="secondary" onclick="goScreen('gameLibrary')" style="width:100%;margin-top:12px;">بازگشت به لیست بازی‌ها</button></div></div>
+
+<!-- SINGLE SETUP -->
+<div class="screen" id="modeSetup">
+  <div class="card">
+    <h2 id="modeSetupTitle">⚙️ تنظیمات مود بازی</h2>
+    <div style="text-align:center; color:#ffd; margin:8px 0 4px;">🎨 رنگ مار</div>
+    <div class="color-row" id="singleColors"></div>
+    <div class="setting-row"><label>🎨 رنگ دلخواه مار</label>
+      <input type="color" id="singleCustomSnake" value="#4caf50">
+    </div>
+
+    <div class="section-title">⚙️ تنظیمات بازی</div>
+    <div class="setting-row"><label>🐢 سرعت بازی</label>
+      <select id="singleSpeed">
+        <option value="400">خیلی آهسته</option>
+        <option value="280">آهسته</option>
+        <option value="200" selected>متوسط</option>
+        <option value="140">سریع</option>
+        <option value="95">خیلی سریع</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>🧱 برخورد با دیوار</label>
+      <select id="singleWall">
+        <option value="die" selected>می‌میری</option>
+        <option value="wrap">دور می‌زنی</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>🐍 برخورد با خود</label>
+      <select id="singleSelfCollision">
+        <option value="die" selected>می‌میری</option>
+        <option value="pass">رد می‌شی</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>📏 ابعاد (تعداد خونه)</label>
+      <select id="singleGridSize">
+        <option value="4">۴×۴ (خونه بزرگ)</option>
+        <option value="8">۸×۸</option>
+        <option value="14">۱۴×۱۴</option>
+        <option value="20" selected>۲۰×۲۰</option>
+        <option value="28">۲۸×۲۸</option>
+        <option value="36">۳۶×۳۶ (خونه کوچیک)</option>
+      </select>
+    </div>
+    <div class="setting-row"><label>🌱 مدل رشد مار</label><select id="singleGrowthMode"><option value="expand" selected>مار بزرگ شود و مپ هم بزرگ شود</option><option value="limited">مار تا اندازه مشخص بزرگ شود</option></select></div>
+    <div class="setting-row"><label>🖥️ مپ بزرگ تمام صفحه</label><input type="checkbox" id="singleDisplayMode" style="width:24px;height:24px;accent-color:#ffb52e;"></div>
+    <div class="setting-row"><label>🎨 رنگ تیره مپ</label>
+      <input type="color" id="singleMapDark" value="#2c5a2a">
+    </div>
+    <div class="setting-row"><label>🎨 رنگ روشن مپ</label>
+      <input type="color" id="singleMapLight" value="#3e7d3a">
+    </div>
+    <div class="setting-row"><label>🖼️ رنگ پس‌زمینه</label>
+      <input type="color" id="singleBgColor" value="#0a1f0a">
+    </div>
+    <div class="setting-row"><label>⏱️ زمان (دقیقه)</label>
+      <input type="number" id="singleTimer" value="3" min="1" max="30" step="1">
+    </div>
+    <div class="setting-row"><label>🤖 تعداد ربات‌ها</label>
+      <input type="number" id="singleBots" value="0" min="0" max="5" step="1">
+    </div>
+
+    <button class="secondary" onclick="openSettings()" style="width:100%;margin-top:10px;">✨ قابلیت‌های ویژه</button>
+    <button class="primary" onclick="continueModeSetup()" style="margin-top:10px;">ادامه</button>
+    <div style="height:6px;"></div>
+    <button class="secondary" onclick="goScreen('gameModeSelect')" style="width:100%;">بازگشت</button>
+  </div>
+</div>
+
+<!-- MULTI MENU -->
+<div class="screen" id="multiMenu">
+  <div class="card" style="text-align:center;">
+    <h2>🌐 بازی چندنفره</h2>
+    <p style="color:#889; margin:8px 0 18px; font-size:0.9rem;">اتاق بساز یا از فهرست عمومی وارد شو</p>
+    <button class="primary" onclick="goScreen('hostSetup')">🎧 ساخت اتاق</button>
+    <div style="height:8px;"></div>
+    <div style="margin-top:14px;text-align:right;width:100%;"><h3>🏘️ اتاق‌های عمومی</h3><div id="publicRooms" class="players-list"><div class="status-badge wait">در حال دریافت اتاق‌ها...</div></div><div id="publicRoomStatus" class="status-badge"></div><button class="secondary" style="width:100%;" onclick="refreshPublicRooms()">🔄 تازه‌سازی فهرست</button></div>
+    <div style="height:8px;"></div>
+    <button class="secondary" onclick="goScreen('gameModeSelect')" style="width:100%;">بازگشت</button>
+  </div>
+</div>
+
+<!-- HOST SETUP -->
+<div class="screen" id="hostSetup">
+  <div class="card">
+    <h2>🎧 ساخت اتاق</h2>
+    <div class="setting-row"><label>🏠 نام اتاق</label>
+      <input type="text" id="hostRoomCode" placeholder="نام اتاق را وارد کن؛ فارسی یا انگلیسی">
+    </div>
+    <p style="color:#889; font-size:0.78rem; text-align:center; margin:6px 0;">
+      نام اتاق، شناسه ورود آن هم هست.
+    </p>
+    <div id="hostStatus" class="status-badge"></div>
+    <button class="primary" id="hostCreateBtn" onclick="createRoom()">🏠 ساخت اتاق</button>
+    <div style="height:6px;"></div>
+    <button class="secondary" onclick="goScreen('multiMenu')" style="width:100%;">بازگشت</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div class="screen" id="lobby">
+  <div class="card">
+    <h2>🏠 اتاق <span id="lobbyRoomCode" style="color:#ffaa44;"></span></h2>
+    <div style="text-align:center; color:#ffd; margin:8px 0 4px;">🎨 رنگ مار تو</div>
+    <div class="color-row" id="lobbyColors"></div>
+    <div class="setting-row"><label>🎨 رنگ دلخواه</label>
+      <input type="color" id="lobbyCustomColor" value="#4caf50">
+    </div>
+
+    <h3 style="margin-top:12px;">👥 بازیکنان</h3>
+    <div class="players-list" id="lobbyPlayersList"></div>
+<h3>👁️ تماشاگران</h3><div class="players-list" id="lobbySpectatorsList"></div>
+
+    <div id="hostSettingsPanel" class="hidden">
+      <div class="section-title">⚙️ تنظیمات اتاق (فقط میزبان)</div>
+      <button class="secondary" onclick="openSettings()" style="width:100%;margin:8px 0;">✨ قابلیت‌های ویژه</button>
+      <div class="setting-row"><label>🐢 سرعت بازی</label>
+        <select id="hostSpeed">
+          <option value="400">خیلی آهسته</option>
+          <option value="280">آهسته</option>
+          <option value="200" selected>متوسط</option>
+          <option value="140">سریع</option>
+          <option value="95">خیلی سریع</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>🧱 برخورد با دیوار</label>
+        <select id="hostWall">
+          <option value="die" selected>می‌میری</option>
+          <option value="wrap">دور می‌زنی</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>🐍 برخورد با خود</label>
+        <select id="hostSelfCollision">
+          <option value="die" selected>می‌میری</option>
+          <option value="pass">رد می‌شی</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>📏 ابعاد (تعداد خونه)</label>
+        <select id="hostGridSize">
+          <option value="4">۴×۴</option>
+          <option value="8">۸×۸</option>
+          <option value="14">۱۴×۱۴</option>
+          <option value="20" selected>۲۰×۲۰</option>
+          <option value="28">۲۸×۲۸</option>
+          <option value="36">۳۶×۳۶</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>🌱 مدل رشد مار</label><select id="hostGrowthMode"><option value="expand">مار بزرگ شود و مپ هم بزرگ شود</option><option value="limited">مار تا اندازه مشخص بزرگ شود</option></select></div>
+      <div class="setting-row"><label>🖥️ مپ بزرگ تمام صفحه</label><input type="checkbox" id="hostDisplayMode" style="width:24px;height:24px;accent-color:#ffb52e;"></div>
+      <div class="setting-row"><label>🎨 رنگ تیره مپ</label>
+        <input type="color" id="hostMapDark" value="#2c5a2a">
+      </div>
+      <div class="setting-row"><label>🎨 رنگ روشن مپ</label>
+        <input type="color" id="hostMapLight" value="#3e7d3a">
+      </div>
+      <div class="setting-row"><label>🖼️ رنگ پس‌زمینه</label>
+        <input type="color" id="hostBgColor" value="#0a1f0a">
+      </div>
+      <div class="setting-row"><label>⏱️ زمان (دقیقه)</label>
+        <input type="number" id="hostTimer" value="3" min="1" max="30" step="1">
+      </div>
+      <div class="setting-row"><label>🤖 تعداد ربات‌ها</label>
+        <input type="number" id="hostBots" value="0" min="0" max="5" step="1">
+      </div>
+    </div>
+
+    <div id="clientRoomSettings" class="hidden" style="margin-top:12px;">
+      <div class="section-title">👁️ تنظیمات انتخاب‌شده توسط میزبان</div>
+      <div id="clientRoomSettingsList" class="players-list"></div>
+      <button class="secondary" onclick="openSettings()" style="width:100%;margin:8px 0;">✨ مشاهده قابلیت‌های ویژه</button>
+    </div>
+    <div id="lobbyWaitMsg" class="hidden" style="text-align:center; color:#fa3; margin:10px 0; font-size:0.85rem;">
+      ⏳ در انتظار شروع بازی توسط میزبان...
+    </div>
+    <button class="primary hidden" id="lobbyStartBtn" onclick="hostStartGame()" style="margin-top:10px;">🔥 شروع بازی</button>
+    <div style="height:6px;"></div>
+    <button class="secondary" onclick="leaveLobby()" style="width:100%;">🚪 خروج از اتاق</button>
+  </div>
+</div>
+
+<!-- POWER SELECTION -->
+<div class="screen" id="powerSelect">
+  <div class="card" style="text-align:center;">
+    <h2>⚡ انتخاب قدرت</h2>
+    <p style="color:#ddd;font-size:.86rem;">هر بازیکن فقط یک قدرت؛ قدرت‌های انتخاب‌شده برای بقیه قفل می‌شوند.</p>
+    <div id="powerChoices" class="players-list"></div>
+    <div id="powerSelectionStatus" class="status-badge wait">یک قدرت انتخاب کن</div>
+    <button class="primary" id="confirmPowerBtn" onclick="confirmPowerSelection()" disabled>تأیید قدرت</button>
+  </div>
+</div>
+
+
+<!-- GAME -->
+<div class="screen" id="gameScreen">
+  <div class="game-header">
+    <div id="playerProfile" style="font-size:.78rem;color:#ffe8a6;white-space:nowrap;">👤 <span id="gamePlayerName">بازیکن</span></div>
+    <div id="scoresContainer" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <button class="danger" id="gameExitTop" onclick="leaveGame()">خروج</button>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+  <div id="powerHud" style="display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin-top:4px;">
+    <button id="powerUseBtn" onclick="activatePower()" disabled style="border-radius:50%;width:58px;height:58px;padding:4px;font-size:1.35rem;border:2px solid #ffd966;">⚡</button>
+    <span id="powerStatus" style="font-size:.78rem;color:#ffd;padding:4px 8px;background:#111a;border-radius:16px;">قدرت انتخاب نشده</span>
+  </div>
+  <div id="emoteBar" style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;width:100%;margin-top:2px;">
+    <button onclick="sendEmote('😂')">😂</button><button onclick="sendEmote('😎')">😎</button>
+    <button onclick="sendEmote('😍')">😍</button><button onclick="sendEmote('😡')">😡</button>
+    <button onclick="sendEmote('👑')">👑</button><button onclick="sendEmote('💀')">💀</button>
+    <button onclick="sendEmote('🤡')">🤡</button><button onclick="sendEmote('🔥')">🔥</button>
+  </div>
+  <button class="danger" onclick="leaveGame()" style="margin-top:8px;">🏠 خروج به منو</button>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="resultScreen">
+  <div class="rank-card">
+    <h2>🏆 پایان بازی</h2>
+    <div id="rankList" style="margin:18px 0; font-size:1.1rem;"></div>
+    <button class="primary" id="resultReturnBtn" onclick="returnFromResult()">بازگشت به اتاق</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal" id="profileModal"><div class="modal-card"><h2>👤 حساب و وضعیت</h2><button class="primary" onclick="renamePlayer()">✏️ تغییر نام</button><div class="status-badge" id="profilePing">پینگ: در حال اندازه‌گیری...</div><div class="status-badge" id="profileOnline">کاربران آنلاین: ۰</div><button class="secondary" onclick="closeProfilePanel()" style="width:100%;margin-top:10px;">بستن</button></div></div>
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <h2>⚙️ قابلیت‌های ویژه</h2>
+    <p style="color:#889; font-size:0.82rem; text-align:center; margin-bottom:10px;">
+      هر قابلیتی که روشن کنی، توی بازی فعال می‌شه
+    </p>
+    <div id="featuresList"></div>
+    <p id="clientLockMsg" class="hidden" style="color:#fa3; font-size:0.8rem; text-align:center; margin:8px 0;">
+      🔒 در بازی چندنفره، تنظیمات توسط میزبان کنترل می‌شود
+    </p>
+    <button class="primary" onclick="closeSettings()" style="margin-top:12px;">باشه</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
