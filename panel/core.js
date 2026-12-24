@@ -169,7 +169,7 @@ async function openSnakeGame() {
   let playerName = state.myName || '';
   try { playerName = playerName || localStorage.getItem('snakePlayerName') || ''; } catch(e) {}
   try { localStorage.setItem('snakePlayerName', playerName); } catch(e) {}
-  frame.src = '../games/snake/game.html';
+  frame.src = '../games/snake/index.html';
 }
 
 function saveSnakePlayerName() {
@@ -191,7 +191,7 @@ function goScreen(name) {
   state.screen = name;
   if (window.__mazzyMaintenanceReady) { maintenanceTrack(); maintenanceCheck(); }
   const chatButton=document.getElementById('globalChatButton');
-  if(chatButton)chatButton.style.display=name==='nameSetup'?'none':'';
+  if(chatButton)chatButton.style.display=(name==='nameSetup'||name==='gameScreen')?'none':'';
   if (name !== 'gameScreen') {
     document.body.classList.remove('fullscreen-game');
     tryExitFullscreen();
