@@ -169,7 +169,7 @@ async function openSnakeGame() {
   let playerName = state.myName || '';
   try { playerName = playerName || localStorage.getItem('snakePlayerName') || ''; } catch(e) {}
   try { localStorage.setItem('snakePlayerName', playerName); } catch(e) {}
-  frame.src = '../games/snake/index.html';
+  frame.src = '../games/snake/index.html?v=0.0.31';
 }
 
 function saveSnakePlayerName() {
