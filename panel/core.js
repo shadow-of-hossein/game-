@@ -88,6 +88,39 @@ function applyBackground(bgColor) {
   document.body.style.background = `radial-gradient(circle at 30% 10%, ${adjustColor(bgColor, 0.15)}, ${bgColor})`;
 }
 
+function applySiteBackground(bgColor) {
+  try { localStorage.setItem('mazzySiteBackground', bgColor); } catch(e) {}
+  applyBackground(bgColor);
+}
+
+function applySiteTheme(theme) {
+  const themes = {
+    dark: '#0a1018',
+    green: '#0a1f0a',
+    blue: '#07182a',
+    gold: '#24190a'
+  };
+  const bg = themes[theme] || themes.dark;
+  try { localStorage.setItem('mazzySiteTheme', theme); } catch(e) {}
+  const backgroundInput = document.getElementById('siteBackground');
+  if (backgroundInput) backgroundInput.value = bg;
+  applySiteBackground(bg);
+}
+
+function loadSavedAppearance() {
+  let theme = 'dark';
+  let background = '#0a1018';
+  try {
+    theme = localStorage.getItem('mazzySiteTheme') || theme;
+    background = localStorage.getItem('mazzySiteBackground') || background;
+  } catch(e) {}
+  const themeInput = document.getElementById('siteTheme');
+  const backgroundInput = document.getElementById('siteBackground');
+  if (themeInput) themeInput.value = theme;
+  if (backgroundInput) backgroundInput.value = background;
+  applyBackground(background);
+}
+
 function savePlayerName() {
   const name = document.getElementById('playerNameInput').value.trim();
   if (!name) { document.getElementById('playerNameInput').focus(); return; }
@@ -135,20 +168,8 @@ async function openSnakeGame() {
 
   let playerName = state.myName || '';
   try { playerName = playerName || localStorage.getItem('snakePlayerName') || ''; } catch(e) {}
-  frame.srcdoc = '<div style="font:16px sans-serif;color:white;background:#0a1f0a;padding:24px;direction:rtl">در حال بارگذاری بازی مار…</div>';
-  try {
-    const response = await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/snake/game.html?v=0.0.29', {cache:'no-store'});
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    let html = await response.text();
-    if (!html.trim().toLowerCase().includes('<html')) throw new Error('فایل مستقل بازی مار معتبر نیست.');
-    const handoff = '<script>try{localStorage.setItem("snakePlayerName",' + JSON.stringify(playerName) + ')}catch(e){}<\\/script>';
-    html = html.replace(/<head([^>]*)>/i, '<head$1>' + handoff);
-    const boot = '<script>(function(){const original=window.goScreen;window.goScreen=function(name){if(name==="gameLibrary"&&window.parent!==window){window.parent.postMessage("mazzy-back","*");return;}return original.apply(this,arguments);};setTimeout(function(){if(typeof showSnakeGameEntry==="function")showSnakeGameEntry();},0);})();<\\/script>';
-    html = html.replace(/<\/body>/i, boot + '</body>');
-    frame.srcdoc = html;
-  } catch (error) {
-    frame.srcdoc = '<div style="font:16px sans-serif;color:#fff;background:#0a1f0a;padding:24px;direction:rtl">بارگذاری بازی مار ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید.<br><small style="opacity:.7">' + String(error.message || error) + '</small></div>';
-  }
+  try { localStorage.setItem('snakePlayerName', playerName); } catch(e) {}
+  frame.src = '../games/snake/game.html';
 }
 
 function saveSnakePlayerName() {
@@ -239,6 +260,7 @@ function populateColorPicker(containerId, defaultColor) {
 
 // ============ INIT ============
 document.addEventListener('DOMContentLoaded', () => {
+  loadSavedAppearance();
   document.getElementById('playerNameInput').value = state.myName === 'بازیکن' ? '' : state.myName;
   populateColorPicker('singleColors', '#4caf50');
   populateColorPicker('lobbyColors', '#4caf50');

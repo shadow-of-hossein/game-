@@ -14,18 +14,8 @@ async function openChessGame(){
     if(e.data==='mazzy-back'){close();window.removeEventListener('message',onChessMessage);}
   });
   const playerName=state.myName||localStorage.getItem('snakePlayerName')||'';
-  frame.srcdoc='<div style="font:16px sans-serif;color:white;background:#101820;padding:24px;direction:rtl">در حال بارگذاری شطرنج…</div>';
-  try{
-    const response=await fetch('https://xrbokjkknorzxlgklgod.supabase.co/functions/v1/game-html?game=chess&v=0.0.18',{cache:'no-store'});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    let html=await response.text();
-    if(!html.trim().toLowerCase().includes('<html'))throw new Error('پاسخ سرور HTML معتبر نیست.');
-    const handoff='<script>try{localStorage.setItem("snakePlayerName",'+JSON.stringify(playerName)+')}catch(e){}<\/script>';
-    html=html.replace(/<head([^>]*)>/i,'<head$1>'+handoff);
-    frame.srcdoc=html;
-  }catch(error){
-    frame.srcdoc='<div style="font:16px sans-serif;color:#fff;background:#101820;padding:24px;direction:rtl">بارگذاری شطرنج ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید.<br><small style="opacity:.7">'+String(error.message||error)+'</small></div>';
-  }
+  try{localStorage.setItem('snakePlayerName',playerName);}catch(e){}
+  frame.src='../games/chess/index.html';
 }
 
 try{

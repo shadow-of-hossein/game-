@@ -239,6 +239,11 @@ body.fullscreen-game .gear-icon{display:none}
   margin: 8px 0;
 }
  .footer{text-align:center;color:#829187;font-size:.74rem;margin:16px}
+ #manualRefreshButton{position:fixed;left:12px;bottom:12px;z-index:61;width:48px;height:48px;border-radius:50%;border:1px solid #6cbd8a;background:#142b22;color:#eaffef;font-size:1.15rem;box-shadow:0 4px 14px #0008;touch-action:none}
+ #manualRefreshButton.pressing{transform:scale(.92);border-color:#ffd966}
+ .profile-setting{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;background:#0005;padding:9px 12px;border-radius:16px}
+ .profile-setting label{color:#dfe9df;font-size:.82rem}
+ .profile-setting select,.profile-setting input[type=color]{width:130px;margin:0}
 </style>
 </head>
 <body>
@@ -281,6 +286,9 @@ body.fullscreen-game .gear-icon{display:none}
   </div>
 </div>
 <div class="gear-icon" onclick="openProfilePanel()" title="حساب و وضعیت">⚙️</div>
+<button id="manualRefreshButton" type="button" title="رفرش و بازسازی اتصال"
+  onpointerdown="refreshButtonDown(event)" onpointerup="refreshButtonUp(event)" onpointercancel="refreshButtonCancel()" oncontextmenu="event.preventDefault()">🔄</button>
+<button id="globalChatButton" type="button" onclick="openChat()">💬 چت</button>
 
 <!-- PLAYER NAME -->
 <div class="screen active" id="nameSetup"><div class="card" style="text-align:center;"><h1><span style="display:block;font-size:1.15em;line-height:1.1;margin-bottom:4px;">🫪</span>👾 رازی به بازی</h1><h2>👤 نام بازیکن</h2><input type="text" id="playerNameInput" placeholder="نامت را وارد کن" maxlength="24" autocomplete="nickname"><button class="primary" onclick="savePlayerName()">ورود به بازی</button></div></div>
@@ -534,7 +542,7 @@ body.fullscreen-game .gear-icon{display:none}
 </div>
 
 <!-- SETTINGS MODAL -->
-<div class="modal" id="profileModal"><div class="modal-card"><h2>👤 حساب و وضعیت</h2><button class="primary" onclick="renamePlayer()">✏️ تغییر نام</button><div class="status-badge" id="profilePing">پینگ: در حال اندازه‌گیری...</div><div class="status-badge" id="profileOnline">کاربران آنلاین: ۰</div><button class="secondary" onclick="closeProfilePanel()" style="width:100%;margin-top:10px;">بستن</button></div></div>
+<div class="modal" id="profileModal"><div class="modal-card"><h2>👤 حساب و وضعیت</h2><button class="primary" onclick="renamePlayer()">✏️ تغییر نام</button><div class="status-badge" id="profilePing">پینگ: در حال اندازه‌گیری...</div><div class="status-badge" id="profileOnline">کاربران آنلاین: ۰</div><div class="profile-setting"><label for="siteTheme">تم سایت</label><select id="siteTheme" onchange="applySiteTheme(this.value)"><option value="dark">تیره</option><option value="green">سبز</option><option value="blue">آبی</option><option value="gold">طلایی</option></select></div><div class="profile-setting"><label for="siteBackground">رنگ پس‌زمینه</label><input id="siteBackground" type="color" value="#0a1f0a" onchange="applySiteBackground(this.value)"></div><button class="secondary" onclick="closeProfilePanel()" style="width:100%;margin-top:10px;">بستن</button></div></div>
 <div class="modal" id="settingsModal">
   <div class="modal-card">
     <h2>⚙️ قابلیت‌های ویژه</h2>
