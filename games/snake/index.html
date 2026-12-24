@@ -743,7 +743,7 @@ async function openSnakeGame() {
   try { playerName = playerName || localStorage.getItem('snakePlayerName') || ''; } catch(e) {}
   frame.srcdoc = '<div style="font:16px sans-serif;color:white;background:#0a1f0a;padding:24px;direction:rtl">در حال بارگذاری بازی مار…</div>';
   try {
-    const response = await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/snake/game.html?v=0.0.29', {cache:'no-store'});
+    const response = await fetch('https://raw.githubusercontent.com/shadow-of-hossein/game-/main/games/snake/game.html?v=0.0.31', {cache:'no-store'});
     if (!response.ok) throw new Error('HTTP ' + response.status);
     let html = await response.text();
     if (!html.trim().toLowerCase().includes('<html')) throw new Error('فایل مستقل بازی مار معتبر نیست.');
