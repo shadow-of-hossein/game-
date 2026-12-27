@@ -7,6 +7,7 @@ export const schema=z.discriminatedUnion("type",[
  z.object({type:z.literal("train"),roomId,kind:z.enum(["guard","archer","cavalry","engineer"])}),
  z.object({type:z.literal("tax"),roomId,value:z.number().min(-3).max(4)}),
  z.object({type:z.literal("move"),roomId,x:z.number().min(0).max(80),y:z.number().min(0).max(80)}),
+ z.object({type:z.literal("trade"),roomId,targetId:z.number().int().min(0).max(7),resource:z.enum(["gold","wood","stone","iron","food","leather"]),amount:z.number().int().min(1).max(500)}),
  z.object({type:z.literal("siege"),roomId,targetId:z.number().int().min(0).max(7)}),
  z.object({type:z.literal("endDay"),roomId})
 ]);
