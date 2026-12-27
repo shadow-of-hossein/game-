@@ -353,8 +353,8 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
                       محاصره
                     </button>
                   </div>
-              <button className={styles.action} disabled={busy || !me!.troops.length || gameState.phase !== "playing"} onClick={() => moveTroops(me!.x, me!.y)}>بازگشت گروه انتخابی به دفاع از قلعه</button>
                 ))}
+                <button className={styles.action} disabled={busy || !me!.troops.length || gameState.phase !== "playing"} onClick={() => moveTroops(me!.x, me!.y)}>بازگشت گروه انتخابی به دفاع از قلعه</button>
               </div>
 
               {isHost && (
