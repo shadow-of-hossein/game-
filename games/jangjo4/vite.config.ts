@@ -12,5 +12,4 @@ export default defineConfig({
       { find: "../components/OAuthLoginButton", replacement: resolve(root, "src/dev-stubs/OAuthLoginButton.tsx") }
     ]
   },
-  test: { environment: "jsdom" }
 });
