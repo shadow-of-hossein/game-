@@ -101,10 +101,10 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
    const recipient=next.kingdoms.find(k=>k.userId===request.toUserId&&k.alive),sender=next.kingdoms.find(k=>k.userId===request.fromUserId&&k.alive);
    if(!recipient||!sender)throw new Error("یکی از قلمروهای این درخواست دیگر فعال نیست.");
    if(recipient.resources[request.resource]<request.amount)throw new Error("منابع کافی برای پذیرفتن درخواست وجود ندارد.");
-   next={...next,kingdoms:next.kingdoms.map(k=>k.userId===recipient.userId?{...k,resources:{...k.resources,[request.resource]:k.resources[request.resource]-request.amount}}:k.userId===sender.userId?{...k,resources:{...k.resources,[request.resource]:k.resources[request.resource]+request.amount}}:k),requests:next.requests.map(r=>r.id===request.id?{...r,status:"accepted"}:r)};
+   next={...next,kingdoms:next.kingdoms.map(k=>k.userId===recipient.userId?{...k,resources:{...k.resources,[request.resource]:k.resources[request.resource]-request.amount}}:k.userId===sender.userId?{...k,resources:{...k.resources,[request.resource]:k.resources[request.resource]+request.amount}}:k),requests:next.requests.map(r=>r.id===request.id?{...r,status:"accepted" as const}:r)};
    next.log=appendLog(next,"درخواست منابع پذیرفته شد و محموله ارسال شد.");
   }else{
-   next={...next,requests:next.requests.map(r=>r.id===request.id?{...r,status:"declined"}:r)};
+   next={...next,requests:next.requests.map(r=>r.id===request.id?{...r,status:"declined" as const}:r)};
    next.log=appendLog(next,"درخواست منابع رد شد.");
   }
  }else if(command.type==="siege"){
