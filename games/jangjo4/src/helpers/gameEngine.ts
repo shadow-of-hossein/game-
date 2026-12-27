@@ -1,5 +1,5 @@
 import {advanceEconomy,chargeResources,moveToward,type ResourceBag,type ResourceCost} from "../gameRules";
-export type RoomBuild="house"|"farm"|"wood"|"quarry"|"mine"|"ranch"|"market"|"barracks"|"archery"|"stable"|"wall"|"tower"|"park";
+export type RoomBuild="house"|"farm"|"wood"|"quarry"|"mine"|"ranch"|"market"|"barracks"|"archery"|"stable"|"wall"|"tower"|"park"|"hunt"|"moat";
 export type RoomUnit="guard"|"archer"|"cavalry"|"engineer";
 export type RoomPlayer={userId:string;name:string;role:string;kingdomId:number};
 export type RoomBuilding={id:string;kind:RoomBuild;x:number;y:number;level:number};
@@ -36,7 +36,7 @@ const buildData:Record<RoomBuild,{cost:ResourceCost;workers:number;yield?:Partia
  stable:{cost:{wood:32,stone:10,gold:18},workers:2},
  wall:{cost:{stone:14},workers:0},
  tower:{cost:{stone:38,wood:10},workers:1},
- park:{cost:{wood:12,gold:22},workers:1,comfort:1}
+ park:{cost:{wood:12,gold:22},workers:1,comfort:1},hunt:{cost:{wood:24,gold:10},workers:3,yield:{food:4,leather:1}},moat:{cost:{stone:22,wood:8},workers:0}
 };
 const unitData:Record<RoomUnit,{cost:ResourceCost;population:number;hp:number}>={
  guard:{cost:{gold:12,iron:2,food:3},population:1,hp:100},
