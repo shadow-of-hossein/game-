@@ -6,7 +6,8 @@ export type RoomBuilding={id:string;kind:RoomBuild;x:number;y:number;level:numbe
 export type RoomTroop={id:string;kind:RoomUnit;x:number;y:number;tx:number;ty:number;moving:boolean;hp:number};
 export type RoomKingdom={id:number;userId:string;name:string;color:string;x:number;y:number;resources:ResourceBag;population:number;idle:number;morale:number;tax:number;ration:number;fortification:number;alive:boolean;buildings:RoomBuilding[];troops:RoomTroop[]};
 export type RoomResourceRequest={id:string;fromUserId:string;toUserId:string;resource:keyof ResourceBag;amount:number;status:"pending"|"accepted"|"declined"};
-export type RoomState={revision:number;phase:"playing"|"finished";day:number;terrain:string;players:RoomPlayer[];kingdoms:RoomKingdom[];requests:RoomResourceRequest[];log:string[]};
+export type RoomLetter={id:string;fromUserId:string;toUserId:string;text:string;day:number;read:boolean};
+export type RoomState={revision:number;phase:"playing"|"finished";day:number;terrain:string;players:RoomPlayer[];kingdoms:RoomKingdom[];requests:RoomResourceRequest[];letters:RoomLetter[];log:string[]};
 export type RoomCommand=
  | {type:"build";kind:RoomBuild;x:number;y:number}
  | {type:"train";kind:RoomUnit}
@@ -15,6 +16,8 @@ export type RoomCommand=
  | {type:"trade";targetId:number;resource:keyof ResourceBag;amount:number}
  | {type:"request";targetId:number;resource:keyof ResourceBag;amount:number}
  | {type:"respondRequest";requestId:string;accept:boolean}
+ | {type:"letter";targetId:number;text:string}
+ | {type:"markLetter";letterId:string}
  | {type:"siege";targetId:number}
  | {type:"endDay"};
 const palette=["#d7ad59","#779b68","#b96c51","#7b9cb3","#9b80ad","#ba8b52","#5c9d92","#ad6872"];
@@ -50,13 +53,13 @@ export function initializeRoomState(input:{userId:string;name:string;role:string
   return{id:i,userId:p.userId,name:p.name,color:palette[i%palette.length],x,y,resources:initialResources(),population:42,idle:18,morale:76,tax:0,ration:2,fortification:100,alive:true,
    buildings:[{id:"b-"+i+"-1",kind:"house" as const,x:x-2,y:y+3,level:1},{id:"b-"+i+"-2",kind:"farm" as const,x:x-5,y:y+7,level:1},{id:"b-"+i+"-3",kind:"barracks" as const,x:x+5,y:y+6,level:1}],troops:[] as RoomTroop[]};
  });
- return{revision:1,phase:"playing",day:1,terrain,players,kingdoms,requests:[],log:["بازی آغاز شد؛ هر پادشاه قلمرو خود را اداره می‌کند."]};
+ return{revision:1,phase:"playing",day:1,terrain,players,kingdoms,requests:[],letters:[],log:["بازی آغاز شد؛ هر پادشاه قلمرو خود را اداره می‌کند."]};
 }
 export function applyRoomCommand(state:RoomState,actorUserId:string,command:RoomCommand,isHost:boolean):RoomState{
  if(state.phase!=="playing")throw new Error("این بازی در حال اجرا نیست.");
  const own=state.kingdoms.find(k=>k.userId===actorUserId&&k.alive);
  if(!own)throw new Error("قلمرو فعال این بازیکن پیدا نشد.");
- let next:RoomState={...state,revision:state.revision+1,requests:[...(state.requests||[])],kingdoms:state.kingdoms.map(k=>({...k,resources:{...k.resources},buildings:[...k.buildings],troops:[...k.troops]}))};
+ let next:RoomState={...state,revision:state.revision+1,requests:[...(state.requests||[])],letters:[...(state.letters||[])],kingdoms:state.kingdoms.map(k=>({...k,resources:{...k.resources},buildings:[...k.buildings],troops:[...k.troops]}))};
  const updateOwn=(change:(kingdom:RoomKingdom)=>RoomKingdom)=>({...next,kingdoms:next.kingdoms.map(k=>k.userId===actorUserId?change(k):k)});
  if(command.type==="build"){
   const meta=buildData[command.kind];
@@ -107,6 +110,17 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
    next={...next,requests:next.requests.map(r=>r.id===request.id?{...r,status:"declined" as const}:r)};
    next.log=appendLog(next,"درخواست منابع رد شد.");
   }
+ }else if(command.type==="letter"){
+  const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive),message=command.text.trim();
+  if(!target)throw new Error("مخاطب نامه پیدا نشد.");
+  if(!message||message.length>600)throw new Error("متن نامه باید بین ۱ تا ۶۰۰ نویسه باشد.");
+  const letter:RoomLetter={id:"letter-"+next.revision,fromUserId:actorUserId,toUserId:target.userId,text:message,day:next.day,read:false};
+  next={...next,letters:[...next.letters,letter]};
+  next.log=appendLog(next,"نامه‌ای از "+own.name+" به دربار "+target.name+" فرستاده شد.");
+ }else if(command.type==="markLetter"){
+  const letter=next.letters.find(l=>l.id===command.letterId&&l.toUserId===actorUserId);
+  if(!letter)throw new Error("این نامه متعلق به دربار شما نیست.");
+  next={...next,letters:next.letters.map(l=>l.id===letter.id?{...l,read:true}:l)};
  }else if(command.type==="siege"){
   if(!own.troops.length)throw new Error("برای این فرمان، سپاه آماده لازم است.");
   const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive);
