@@ -14,7 +14,7 @@ All notable changes to Jangjo 4 are documented here.
 - Citizen demographic breakdown and moving settlement markers.
 - Cloud save/load/delete flow for single-player games.
 - Public and private multiplayer rooms with 16-character invite codes, player capacity and read-only spectators.
-- Shared multiplayer map, presence, room chat, construction, troop training, taxation and host-controlled day turns.
+- Shared multiplayer map with castle, building and troop markers; selected troop-group movement, return-to-castle defense orders, presence, room chat, construction, troop training, taxation and host-controlled day turns.
 - Resource transfers and requests with recipient-only accept/decline actions.
 - Shared royal correspondence ledger with recipient-only read receipts.
 - Version label in the game UI.
