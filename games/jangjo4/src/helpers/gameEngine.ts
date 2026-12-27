@@ -11,6 +11,7 @@ export type RoomCommand=
  | {type:"train";kind:RoomUnit}
  | {type:"tax";value:number}
  | {type:"move";x:number;y:number}
+ | {type:"trade";targetId:number;resource:keyof ResourceBag;amount:number}
  | {type:"siege";targetId:number}
  | {type:"endDay"};
 const palette=["#d7ad59","#779b68","#b96c51","#7b9cb3","#9b80ad","#ba8b52","#5c9d92","#ad6872"];
@@ -76,6 +77,13 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
   if(!own.troops.length)throw new Error("ابتدا باید نیرویی آموزش بدهی.");
   next=updateOwn(k=>({...k,troops:k.troops.map(t=>({...t,tx:command.x,ty:command.y,moving:true}))}));
   next.log=appendLog(next,"فرمان جابه‌جایی سپاه صادر شد.");
+ }else if(command.type==="trade"){
+  const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive);
+  if(!target)throw new Error("قلمرو مقصد برای دادوستد پیدا نشد.");
+  if(!Number.isInteger(command.amount)||command.amount<1||command.amount>500)throw new Error("مقدار دادوستد معتبر نیست.");
+  if(own.resources[command.resource]<command.amount)throw new Error("منابع کافی برای ارسال وجود ندارد.");
+  next={...next,kingdoms:next.kingdoms.map(k=>k.id===own.id?{...k,resources:{...k.resources,[command.resource]:k.resources[command.resource]-command.amount}}:k.id===target.id?{...k,resources:{...k.resources,[command.resource]:k.resources[command.resource]+command.amount}}:k)};
+  next.log=appendLog(next,command.amount+" واحد منبع از "+own.name+" به "+target.name+" ارسال شد.");
  }else if(command.type==="siege"){
   if(!own.troops.length)throw new Error("برای این فرمان، سپاه آماده لازم است.");
   const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive);
