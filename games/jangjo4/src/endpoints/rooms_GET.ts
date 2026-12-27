@@ -10,6 +10,7 @@ export async function handle(request: Request) {
       .leftJoin("gameRoomMembers", "gameRooms.id", "gameRoomMembers.roomId")
       .select(["gameRooms.id", "gameRooms.title", "gameRooms.status", "gameRooms.terrain", "gameRooms.maxPlayers", "gameRooms.createdAt", "users.displayName as hostName", db.fn.count("gameRoomMembers.id").as("players")])
       .where("gameRooms.status", "in", ["lobby","playing"])
+      .where("gameRoomMembers.role", "!=", "spectator")
       .groupBy(["gameRooms.id", "users.displayName"])
       .orderBy("gameRooms.createdAt", "desc")
       .limit(50).execute();
