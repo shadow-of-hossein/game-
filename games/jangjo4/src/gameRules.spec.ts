@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceEconomy, canAfford, chargeResources, moveToward, type ResourceBag } from "./gameRules";
+import { advanceEconomy, canAfford, chargeResources, moveToward, resolveFortification, type ResourceBag } from "./gameRules";
 
 const stock: ResourceBag = { gold: 80, wood: 30, stone: 15, iron: 10, food: 50, leather: 4 };
 
@@ -23,6 +23,10 @@ describe("kingdom resource rules", () => {
     const next = advanceEconomy({ resources: { ...stock, food: 0 }, population: 40, ration: 3, tax: 0, production: {}, comfort: 0, morale: 60 });
     expect(next.resources.food).toBe(0);
     expect(next.morale).toBeLessThan(60);
+  });
+  it("reduces fortification by abstract pressure and detects capture", () => {
+    expect(resolveFortification(100, 3)).toEqual({ fortification: 98.65, captured: false });
+    expect(resolveFortification(0.2, 1)).toEqual({ fortification: 0, captured: true });
   });
   it("moves a troop by a fixed step and never overshoots", () => {
     expect(moveToward({ x: 0, y: 0 }, { x: 10, y: 0 }, 2)).toEqual({ x: 2, y: 0, arrived: false });
