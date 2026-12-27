@@ -16,10 +16,10 @@ export async function handle(request:Request){
    const member=await trx.selectFrom("gameRoomMembers").select("role").where("roomId","=",input.roomId).where("userId","=",user.id).executeTakeFirst();
    if(!member)throw new Error("عضویت در این اتاق تأیید نشد.");
    if(member.role==="spectator")throw new Error("تماشاگران فقط اجازهٔ مشاهده و گفت‌وگو دارند.");
-   const room=await trx.selectFrom("gameRooms").select(["status","gameState"]).where("id","=",input.roomId).forUpdate().executeTakeFirst();
+   const room=await trx.selectFrom("gameRooms").select(["status","gameState","hostUserId"]).where("id","=",input.roomId).forUpdate().executeTakeFirst();
    if(!room||room.status!=="playing")throw new Error("بازی این اتاق هنوز آغاز نشده است.");
    const {roomId,...command}=input;
-   gameState=applyRoomCommand(room.gameState as unknown as RoomState,String(user.id),command as RoomCommand,member.role==="host");
+   gameState=applyRoomCommand(room.gameState as unknown as RoomState,String(user.id),command as RoomCommand,room.hostUserId===user.id);
    await trx.updateTable("gameRooms").set({gameState:gameState as unknown as JsonObject,updatedAt:new Date()}).where("id","=",roomId).execute();
   });
   if(!gameState)throw new Error("وضعیت بازی به‌روزرسانی نشد.");
