@@ -14,7 +14,7 @@
     "strict": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "types": ["vitest/globals"]
+    "types": ["vite/client", "vitest/globals"]
   },
   "include": ["src/main.tsx", "src/App.tsx", "src/pages/**/*.tsx", "src/dev-stubs/**/*.tsx", "src/gameRules.ts", "src/gameRules.spec.ts", "src/endpoints/*.schema.ts"]
 }
