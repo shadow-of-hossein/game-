@@ -343,6 +343,11 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
                 </div>
               ))}
 
+              <h3>گروه نیروها · {selectedTroops.length} انتخاب‌شده</h3>
+              <div className={styles.tradeButtons}>
+                <button className={styles.action} disabled={!me!.troops.length} onClick={() => setSelectedTroops(me!.troops.map((troop) => troop.id))}>انتخاب همه</button>
+                <button className={styles.action} disabled={!selectedTroops.length} onClick={() => setSelectedTroops([])}>لغو انتخاب</button>
+              </div>
               <h3>فرمان نظامی</h3>
               <div className={styles.sieges}>
                 {gameState.kingdoms.filter((kingdom) => kingdom.id !== me!.id && kingdom.alive).map((kingdom) => (
