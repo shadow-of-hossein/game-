@@ -148,6 +148,13 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
                 <small>{kingdom.name}</small>
               </div>
             ))}
+            {gameState.kingdoms.flatMap((kingdom) => kingdom.buildings.map((building) => (
+              <i
+                key={kingdom.id + "-building-" + building.id}
+                className={styles.buildingMarker}
+                style={{ left: (building.x / 80 * 100) + "%", top: (building.y / 80 * 100) + "%", borderColor: kingdom.color }}
+              />
+            )))}
             {gameState.kingdoms.flatMap((kingdom) => kingdom.troops.map((troop) => (
               <i
                 key={kingdom.id + "-" + troop.id}
