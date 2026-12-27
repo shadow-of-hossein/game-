@@ -10,3 +10,16 @@ A Persian RTL strategy/kingdom-management game. This branch is an isolated devel
 
 ## Target
 `jangjo4-development` branch of `shadow-of-hossein/game-`.
+
+## Standalone development preview
+
+```bash
+cd games/jangjo4
+npm install
+npm run dev
+npm run typecheck
+npm test
+npm run build
+```
+
+The local preview uses dev-only authentication and realtime adapters under `src/dev-stubs`. They are not production authentication or multiplayer services. The Floot deployment uses the managed OAuth and Realtime providers already configured in its project.
