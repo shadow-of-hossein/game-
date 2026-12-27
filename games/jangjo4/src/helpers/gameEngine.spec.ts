@@ -40,6 +40,8 @@ describe("multiplayer room engine",()=>{
  });
  it("resolves a siege as abstract fortification damage",()=>{
   let game=applyRoomCommand(state(),"11",{type:"train",kind:"guard"},true);
+  game=applyRoomCommand(game,"11",{type:"move",x:62,y:18},true);
+  for(let day=0;day<5;day++)game=applyRoomCommand(game,"11",{type:"endDay"},true);
   game=applyRoomCommand(game,"11",{type:"siege",targetId:1},true);
   expect(game.kingdoms[1].fortification).toBe(95);
   expect(game.kingdoms[1].alive).toBe(true);
