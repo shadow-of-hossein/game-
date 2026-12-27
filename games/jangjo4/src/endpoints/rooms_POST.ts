@@ -44,7 +44,7 @@ export async function handle(request: Request) {
         const room = await trx.selectFrom("gameRooms").select(["hostUserId"]).where("id", "=", input.roomId).executeTakeFirst();
         await trx.deleteFrom("gameRoomMembers").where("roomId", "=", input.roomId).where("userId", "=", user.id).execute();
         if (room?.hostUserId === user.id) {
-          const next = await trx.selectFrom("gameRoomMembers").select(["userId"]).where("roomId", "=", input.roomId).orderBy("joinedAt", "asc").executeTakeFirst();
+          const next = await trx.selectFrom("gameRoomMembers").select(["userId"]).where("roomId", "=", input.roomId).where("role", "!=", "spectator").orderBy("joinedAt", "asc").executeTakeFirst();
           if (next) await trx.updateTable("gameRooms").set({ hostUserId: next.userId }).where("id", "=", input.roomId).execute();
           else await trx.updateTable("gameRooms").set({ status: "finished", updatedAt: new Date() }).where("id", "=", input.roomId).execute();
         }
