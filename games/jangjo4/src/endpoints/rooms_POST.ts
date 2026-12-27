@@ -17,7 +17,7 @@ export async function handle(request: Request) {
     if (input.action === "create") {
       const id = roomCode();
       await db.transaction().execute(async trx => {
-        await trx.insertInto("gameRooms").values({ id, hostUserId: user.id, title: input.title, status: "lobby", terrain: input.terrain, maxPlayers: input.maxPlayers, settings: {}, gameState: {} }).execute();
+        await trx.insertInto("gameRooms").values({ id, hostUserId: user.id, title: input.title, status: "lobby", terrain: input.terrain, maxPlayers: input.maxPlayers, settings: { visibility: input.visibility }, gameState: {} }).execute();
         await trx.insertInto("gameRoomMembers").values({ roomId: id, userId: user.id, displayName: user.displayName || user.email, role: "host", kingdomId: 0 }).execute();
       });
       output = { roomId: id, role: "host", status: "lobby" };
