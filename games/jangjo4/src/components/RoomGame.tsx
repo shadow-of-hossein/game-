@@ -55,6 +55,7 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
   const [tradeResource, setTradeResource] = useState<ResourceKey>("wood");
   const [tradeAmount, setTradeAmount] = useState(20);
   const [letterText, setLetterText] = useState("");
+  const [selectedTroops, setSelectedTroops] = useState<number[]>([]);
 
   const me = gameState.kingdoms.find((kingdom) => kingdom.userId === String(userId));
   const targets = gameState.kingdoms.filter((kingdom) => kingdom.id !== me?.id && kingdom.alive);
@@ -99,6 +100,12 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
     void act({ type: "build", kind, x: spot[0], y: spot[1] });
   };
 
+  const moveTroops = (x: number, y: number) => {
+    if (!me || !me.troops.length) return;
+    const command = { type: "move", x, y, ...(selectedTroops.length ? { troopIds: selectedTroops } : {}) };
+    void act(command).then(() => setSelectedTroops([]));
+  };
+
   if (!me && !isSpectator) {
     return <div className={styles.missing}>قلمرو این بازیکن در وضعیت بازی پیدا نشد.</div>;
   }
@@ -128,7 +135,7 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
               const rect = event.currentTarget.getBoundingClientRect();
               const x = Math.max(0, Math.min(80, Math.round(((event.clientX - rect.left) / rect.width) * 80)));
               const y = Math.max(0, Math.min(80, Math.round(((event.clientY - rect.top) / rect.height) * 80)));
-              void act({ type: "move", x, y });
+              moveTroops(x, y);
             }}
           >
             {gameState.kingdoms.filter((kingdom) => kingdom.alive).map((kingdom) => (
@@ -144,11 +151,17 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
             {gameState.kingdoms.flatMap((kingdom) => kingdom.troops.map((troop) => (
               <i
                 key={kingdom.id + "-" + troop.id}
-                className={styles.troopMarker}
+                className={selectedTroops.includes(troop.id) ? styles.selectedTroop : styles.troopMarker}
                 style={{ left: (troop.x / 80 * 100) + "%", top: (troop.y / 80 * 100) + "%", background: kingdom.color }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (isSpectator || kingdom.userId !== String(userId)) return;
+                  setSelectedTroops((current) => current.includes(troop.id) ? current.filter((id) => id !== troop.id) : [...current, troop.id]);
+                }}
               />
             )))}
           </div>
+          <p className={styles.mapHint}>{isSpectator ? "حالت تماشا · نقشه فقط خواندنی است" : selectedTroops.length ? `${selectedTroops.length} نیرو انتخاب شده؛ مقصد را روی نقشه لمس کن.` : "برای انتخاب گروه، نشان نیرو را لمس کن؛ سپس مقصد را روی نقشه انتخاب کن."}</p>
 
           <div className={styles.kingdoms}>
             {gameState.kingdoms.map((kingdom) => (
@@ -329,7 +342,7 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
                   <div key={kingdom.id}>
                     <button
                       disabled={busy || !me!.troops.length || gameState.phase !== "playing"}
-                      onClick={() => void act({ type: "move", x: kingdom.x, y: kingdom.y })}
+                      onClick={() => moveTroops(kingdom.x, kingdom.y)}
                     >
                       حرکت به سوی {kingdom.name}
                     </button>
