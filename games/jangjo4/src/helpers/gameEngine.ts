@@ -40,7 +40,7 @@ const unitData:Record<RoomUnit,{cost:ResourceCost;population:number;hp:number}>=
 const distance=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y);
 const appendLog=(state:RoomState,message:string):string[]=>[message,...state.log].slice(0,12);
 export function initializeRoomState(input:{userId:string;name:string;role:string}[],terrain:string):RoomState{
- const players:RoomPlayer[]=input.map((p,i)=>({...p,kingdomId:i}));
+ const players:RoomPlayer[]=input.filter(p=>p.role!=="spectator").map((p,i)=>({...p,kingdomId:i}));
  const kingdoms=players.map((p,i)=>{
   const [x,y]=starts[i%starts.length];
   return{id:i,userId:p.userId,name:p.name,color:palette[i%palette.length],x,y,resources:initialResources(),population:42,idle:18,morale:76,tax:0,ration:2,fortification:100,alive:true,
