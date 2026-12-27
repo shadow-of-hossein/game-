@@ -5,7 +5,9 @@ A Persian RTL strategy/kingdom-management game. This branch is an isolated devel
 ## Current implementation
 - Single-player realm setup, map, economy, building placement, troop training, taxation and diplomacy UI.
 - Floot-managed PostgreSQL persistence for room lobbies, membership, chat and personal saves.
-- Google OAuth account login and scoped Floot Realtime channels for room presence and live messages.
+- Google OAuth account login and scoped Floot Realtime channels for room presence, live chat, and shared room state.
+- Authoritative multiplayer room engine: per-player kingdoms, resource costs, building placement, troop training, taxation, host-controlled day turns, and abstract fortification/siege resolution.
+- Pure rule tests for economy, movement, room setup, building, training, day turns and siege.
 - Floot remains the intended deployment target; this branch is the versioned source workspace.
 
 ## Target
