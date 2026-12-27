@@ -14,7 +14,12 @@ describe("multiplayer room engine",()=>{
   expect(game.kingdoms[1].userId).toBe("22");
   expect(game.day).toBe(1);
  });
- it("keeps spectators out of the playable kingdom list",()=>{\n  const game=initializeRoomState([{userId:"1",name:"میزبان",role:"host"},{userId:"2",name:"تماشاگر",role:"spectator"}],"forest");\n  expect(game.players).toHaveLength(1);\n  expect(game.kingdoms).toHaveLength(1);\n });\n it("builds only in the acting player's realm and charges its resources",()=>{
+ it("keeps spectators out of the playable kingdom list",()=>{
+  const game=initializeRoomState([{userId:"1",name:"میزبان",role:"host"},{userId:"2",name:"تماشاگر",role:"spectator"}],"forest");
+  expect(game.players).toHaveLength(1);
+  expect(game.kingdoms).toHaveLength(1);
+ });
+ it("builds only in the acting player's realm and charges its resources",()=>{
   const before=state();
   const after=applyRoomCommand(before,"11",{type:"build",kind:"farm",x:10,y:30},true);
   expect(after.kingdoms[0].buildings.at(-1)?.kind).toBe("farm");
