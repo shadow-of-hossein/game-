@@ -23,7 +23,7 @@ All notable changes to Jangjo 4 are documented here.
 - Authenticated room actions and server-authoritative game state.
 - Client-side realtime publishing disabled; state changes use authenticated endpoints.
 - Room chat rate limiting.
-- TypeScript checking, 17 unit tests and production Vite build passing in GitHub Actions.
+- TypeScript checking, 18 unit tests and production Vite build passing in GitHub Actions.
 
 ### Notes
 - Floot remains the intended production host for authentication, database and realtime services.
