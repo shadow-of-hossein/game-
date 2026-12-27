@@ -4,7 +4,7 @@ A Persian RTL strategy/kingdom-management game. This branch is an isolated devel
 
 ## Current implementation
 - Single-player realm setup, map, economy, building placement, troop training, taxation, diplomacy, abstract siege/capture and cloud saves.
-- Interactive three-floor castle interior with room selection, stair navigation and door controls.
+- Interactive three-floor castle interior with room selection, stair navigation, door controls, king movement, horse mounting and guard escort toggles.
 - Floot-managed PostgreSQL persistence for public/private room lobbies, player/spectator membership, rate-limited chat and personal saves.
 - Google OAuth account login and scoped Floot Realtime channels for room presence, live chat, and shared room state.
 - Authoritative multiplayer room engine: per-player kingdoms, resource costs, building placement, troop training, taxation, host-controlled day turns, and abstract fortification/siege resolution.
