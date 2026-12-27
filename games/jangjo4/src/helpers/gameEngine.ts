@@ -12,7 +12,7 @@ export type RoomCommand=
  | {type:"build";kind:RoomBuild;x:number;y:number}
  | {type:"train";kind:RoomUnit}
  | {type:"tax";value:number}
- | {type:"move";x:number;y:number}
+ | {type:"move";x:number;y:number;troopIds?:number[]}
  | {type:"trade";targetId:number;resource:keyof ResourceBag;amount:number}
  | {type:"request";targetId:number;resource:keyof ResourceBag;amount:number}
  | {type:"respondRequest";requestId:string;accept:boolean}
