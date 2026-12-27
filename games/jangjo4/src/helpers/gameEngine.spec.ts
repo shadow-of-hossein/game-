@@ -52,6 +52,16 @@ describe("multiplayer room engine",()=>{
   expect(accepted.requests[0].status).toBe("accepted");
   expect(()=>applyRoomCommand(requested,"11",{type:"respondRequest",requestId:requested.requests[0].id,accept:true},true)).toThrow();
  });
+ it("delivers royal letters only to their intended recipient",()=>{
+  const before=state();
+  const sent=applyRoomCommand(before,"11",{type:"letter",targetId:1,text:"پیشنهاد صلح و دادوستد"},true);
+  expect(sent.letters).toHaveLength(1);
+  expect(sent.letters[0].toUserId).toBe("22");
+  expect(sent.letters[0].read).toBe(false);
+  const read=applyRoomCommand(sent,"22",{type:"markLetter",letterId:sent.letters[0].id},false);
+  expect(read.letters[0].read).toBe(true);
+  expect(()=>applyRoomCommand(sent,"11",{type:"markLetter",letterId:sent.letters[0].id},true)).toThrow();
+ });
  it("allows only the host to advance the shared day",()=>{
   expect(()=>applyRoomCommand(state(),"22",{type:"endDay"},false)).toThrow("میزبان");
   expect(applyRoomCommand(state(),"11",{type:"endDay"},true).day).toBe(2);
