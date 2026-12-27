@@ -52,7 +52,7 @@ describe("multiplayer room engine",()=>{
   expect(accepted.requests[0].status).toBe("accepted");
   expect(()=>applyRoomCommand(requested,"11",{type:"respondRequest",requestId:requested.requests[0].id,accept:true},true)).toThrow();
  });
- it("delivers royal letters only to their intended recipient",()=>{
+ it("records royal letters and limits read receipts to their recipient",()=>{
   const before=state();
   const sent=applyRoomCommand(before,"11",{type:"letter",targetId:1,text:"پیشنهاد صلح و دادوستد"},true);
   expect(sent.letters).toHaveLength(1);
