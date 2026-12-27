@@ -30,6 +30,8 @@ const buildOptions: { kind: RoomBuild; label: string }[] = [
   { kind: "mine", label: "معدن آهن" },
   { kind: "market", label: "بازار" },
   { kind: "wall", label: "دیوار" },
+  { kind: "moat", label: "خندق" },
+  { kind: "hunt", label: "شکارگاه" },
 ];
 
 const unitOptions: { kind: RoomUnit; label: string }[] = [
