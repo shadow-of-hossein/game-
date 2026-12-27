@@ -1,4 +1,4 @@
-import {advanceEconomy,chargeResources,type ResourceBag,type ResourceCost} from "../gameRules";
+import {advanceEconomy,chargeResources,moveToward,type ResourceBag,type ResourceCost} from "../gameRules";
 export type RoomBuild="house"|"farm"|"wood"|"quarry"|"mine"|"ranch"|"market"|"barracks"|"archery"|"stable"|"wall"|"tower"|"park";
 export type RoomUnit="guard"|"archer"|"cavalry"|"engineer";
 export type RoomPlayer={userId:string;name:string;role:string;kingdomId:number};
@@ -80,7 +80,7 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
   if(!own.troops.length)throw new Error("برای این فرمان، سپاه آماده لازم است.");
   const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive);
   if(!target)throw new Error("قلمرو رقیب پیدا نشد.");
-  const damage=own.troops.length*5,fortification=Math.max(0,target.fortification-damage),captured=fortification===0;
+  const engaged=own.troops.filter(t=>distance(t,target)<=7).length;if(!engaged)throw new Error("سپاه هنوز به محدودهٔ این قلعه نرسیده است.");const damage=engaged*5,fortification=Math.max(0,target.fortification-damage),captured=fortification===0;
   next={...next,kingdoms:next.kingdoms.map(k=>k.id===target.id?{...k,fortification,alive:!captured}:k)};
   next.log=appendLog(next,captured?"قلمرو "+target.name+" سقوط کرد.":"استحکامات "+target.name+" آسیب دید.");
   if(next.kingdoms.filter(k=>k.id!==own.id&&k.alive).length===0)next.phase="finished";
@@ -93,7 +93,7 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
    k.buildings.forEach(b=>{const y=buildData[b.kind].yield;if(y)Object.entries(y).forEach(([r,v])=>production[r as keyof ResourceBag]=(production[r as keyof ResourceBag]||0)+(v||0));comfort+=buildData[b.kind].comfort||0;});
    const economy=advanceEconomy({resources:k.resources,population:k.population,ration:k.ration,tax:k.tax,production,comfort,morale:k.morale});
    const alive=economy.morale>0;
-   return{...k,resources:economy.resources,morale:economy.morale,alive,population:alive&&economy.morale>55&&k.population<120?k.population+1:k.population,idle:alive&&economy.morale>55&&k.population<120?k.idle+1:k.idle};
+   const troops=k.troops.map(t=>{if(!t.moving)return t;const step=moveToward(t,{x:t.tx,y:t.ty},8);return{...t,x:step.x,y:step.y,moving:!step.arrived};});return{...k,resources:economy.resources,morale:economy.morale,alive,population:alive&&economy.morale>55&&k.population<120?k.population+1:k.population,idle:alive&&economy.morale>55&&k.population<120?k.idle+1:k.idle,troops};
   })};
   next.log=appendLog(next,"روز "+(next.day-1)+" به پایان رسید.");
   if(next.kingdoms.filter(k=>k.alive).length<=1)next.phase="finished";
