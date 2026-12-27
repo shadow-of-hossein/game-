@@ -11,7 +11,7 @@ export function RoomGame({roomId,gameState,userId,isHost,isSpectator,onState}:Pr
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[tax,setTax]=useState(0);
  const me=gameState.kingdoms.find(k=>k.userId===String(userId));
  const act=async(command:Record<string,unknown>)=>{if(!me)return;setBusy(true);setError("");try{const result=await postRoomAction({...command,roomId} as any);onState(result.gameState);}catch(e){setError(e instanceof Error?e.message:"فرمان اجرا نشد.");}finally{setBusy(false);}};
- const build=(kind:RoomBuild)=>{if(!me)return;const spots=[[me.x-8,me.y+5],[me.x+8,me.y+4],[me.x-6,me.y-6],[me.x+6,me.y-6],[me.x,me.y+11],[me.x-11,me.y],[me.x+11,me.y]];const spot=spots.find(([x,y])=>Math.hypot(me.x-x,me.y-y)<=17&&!me.buildings.some(b=>Math.hypot(b.x-x,b.y-y)<1.8));if(!spot){setError("فضای خالی برای ساخت پیدا نشد.");return;}void act({type:"build",kind,x:spot[0],y:spot[1]});};
+ const build=(kind:RoomBuild)=>{if(!me)return;const spots=[[me.x-8,me.y+5],[me.x+8,me.y+4],[me.x-6,me.y-6],[me.x+6,me.y-6],[me.x,me.y+11],[me.x-11,me.y],[me.x+11,me.y]];const spot=spots.find(([x,y])=>x>=0&&x<=80&&y>=0&&y<=80&&Math.hypot(me.x-x,me.y-y)<=17&&!me.buildings.some(b=>Math.hypot(b.x-x,b.y-y)<1.8));if(!spot){setError("فضای خالی برای ساخت پیدا نشد.");return;}void act({type:"build",kind,x:spot[0],y:spot[1]});};
  if(!me&&!isSpectator)return <div className={styles.missing}>قلمرو این بازیکن در وضعیت بازی پیدا نشد.</div>;
  return <section className={styles.game}>
   <header className={styles.heading}><div><small>میدان مشترک · روز {gameState.day}</small><h2>{gameState.phase==="finished"?"نبرد پایان یافت":"فرماندهی قلمرو"}</h2></div><span>نسخهٔ زنده · {gameState.revision}</span></header>
