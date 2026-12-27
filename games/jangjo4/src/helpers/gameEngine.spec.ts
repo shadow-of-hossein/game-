@@ -62,6 +62,12 @@ describe("multiplayer room engine",()=>{
   expect(read.letters[0].read).toBe(true);
   expect(()=>applyRoomCommand(sent,"11",{type:"markLetter",letterId:sent.letters[0].id},true)).toThrow();
  });
+ it("makes hunting lodges produce food and leather",()=>{
+  const built=applyRoomCommand(state(),"11",{type:"build",kind:"hunt",x:26,y:23},true);
+  const next=applyRoomCommand(built,"11",{type:"endDay"},true);
+  expect(next.kingdoms[0].resources.food).toBeGreaterThan(built.kingdoms[0].resources.food);
+  expect(next.kingdoms[0].resources.leather).toBeGreaterThan(built.kingdoms[0].resources.leather);
+ });
  it("lets a defensive moat reduce abstract siege damage",()=>{
   let game=applyRoomCommand(state(),"22",{type:"build",kind:"moat",x:54,y:23},false);
   game=applyRoomCommand(game,"11",{type:"train",kind:"guard"},true);
