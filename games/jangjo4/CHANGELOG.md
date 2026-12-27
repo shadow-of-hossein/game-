@@ -28,3 +28,5 @@ All notable changes to Jangjo 4 are documented here.
 ### Notes
 - Floot remains the intended production host for authentication, database and realtime services.
 - This version is a playable development build; final Floot integration and preview verification are pending.
+- The world map is a 2D strategy canvas and the castle interior is a layered CSS interface, not a full 3D engine.
+- Combat is abstract and non-graphic; rival behavior is rule-based and intended as a first playable AI pass.
