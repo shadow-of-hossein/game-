@@ -61,8 +61,7 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
   const targetId = targets.some((kingdom) => kingdom.id === tradeTarget) ? tradeTarget : (targets[0]?.id ?? 0);
   const requests = gameState.requests || [];
   const letters = gameState.letters || [];
-  const incomingRequests = requests.filter((request) => request.toUserId === String(userId) && request.status === "pending");
-  const outgoingRequests = requests.filter((request) => request.fromUserId === String(userId)).slice(-4);
+  const recentRequests = requests.slice(-6);
 
   const act = async (command: Record<string, unknown>) => {
     if (!me) return;
@@ -269,34 +268,24 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
                 </button>
               </div>
 
-              {incomingRequests.length > 0 && (
+              {recentRequests.length > 0 && (
                 <>
-                  <h3>درخواست‌های دریافتی</h3>
-                  {incomingRequests.map((request) => (
+                  <h3>درخواست‌های منابع</h3>
+                  {recentRequests.map((request) => (
                     <div className={styles.requestRow} key={request.id}>
                       <span>
                         {gameState.kingdoms.find((kingdom) => kingdom.userId === request.fromUserId)?.name || "قلمرو همسایه"}
-                        {" · "}{request.amount} {resourceLabels.find((resource) => resource.key === request.resource)?.label || request.resource}
-                      </span>
-                      <div>
-                        <button disabled={busy} onClick={() => void act({ type: "respondRequest", requestId: request.id, accept: true })}>پذیرش</button>
-                        <button disabled={busy} onClick={() => void act({ type: "respondRequest", requestId: request.id, accept: false })}>رد</button>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              )}
-
-              {outgoingRequests.length > 0 && (
-                <>
-                  <h3>وضعیت درخواست‌های من</h3>
-                  {outgoingRequests.map((request) => (
-                    <div className={styles.requestRow} key={request.id}>
-                      <span>
+                        {" ← "}
                         {gameState.kingdoms.find((kingdom) => kingdom.userId === request.toUserId)?.name || "قلمرو همسایه"}
                         {" · "}{request.amount} {resourceLabels.find((resource) => resource.key === request.resource)?.label || request.resource}
                       </span>
                       <b>{request.status === "pending" ? "در انتظار پاسخ" : request.status === "accepted" ? "پذیرفته شد" : "رد شد"}</b>
+                      {request.toUserId === String(userId) && request.status === "pending" && (
+                        <div>
+                          <button disabled={busy} onClick={() => void act({ type: "respondRequest", requestId: request.id, accept: true })}>پذیرش</button>
+                          <button disabled={busy} onClick={() => void act({ type: "respondRequest", requestId: request.id, accept: false })}>رد</button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </>
