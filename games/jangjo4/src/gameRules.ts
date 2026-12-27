@@ -37,3 +37,7 @@ export function moveToward(from:{x:number;y:number},to:{x:number;y:number},speed
   const step=Math.max(0,speed)/distance;
   return{x:from.x+dx*step,y:from.y+dy*step,arrived:false};
 }
+export function resolveFortification(current:number,pressure:number):{fortification:number;captured:boolean}{
+  const fortification=Math.max(0,current-Math.max(0,pressure)*0.45);
+  return {fortification,captured:fortification===0};
+}
