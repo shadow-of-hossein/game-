@@ -26,3 +26,9 @@ npm run build
 ```
 
 The local preview uses dev-only authentication and realtime adapters under `src/dev-stubs`. They are not production authentication or multiplayer services. The Floot deployment uses the managed OAuth and Realtime providers already configured in its project.
+
+## Latest gameplay pass
+
+- Rival kingdoms train abstract guard units according to the selected difficulty and advance toward the player's fortress.
+- Fortification can be repaired with resources; nearby rival units apply gradual, non-graphic siege pressure.
+- The multiplayer board now shows castle and troop markers, and players can issue movement orders by selecting a map destination.
