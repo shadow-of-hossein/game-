@@ -41,6 +41,17 @@ describe("multiplayer room engine",()=>{
   expect(after.kingdoms[1].resources.wood).toBe(before.kingdoms[1].resources.wood+25);
   expect(before.kingdoms[0].resources.wood).toBe(230);
  });
+ it("records resource requests and lets only the recipient accept them",()=>{
+  const before=state();
+  const requested=applyRoomCommand(before,"11",{type:"request",targetId:1,resource:"stone",amount:30},true);
+  expect(requested.requests).toHaveLength(1);
+  expect(requested.requests[0].status).toBe("pending");
+  const accepted=applyRoomCommand(requested,"22",{type:"respondRequest",requestId:requested.requests[0].id,accept:true},false);
+  expect(accepted.kingdoms[1].resources.stone).toBe(before.kingdoms[1].resources.stone-30);
+  expect(accepted.kingdoms[0].resources.stone).toBe(before.kingdoms[0].resources.stone+30);
+  expect(accepted.requests[0].status).toBe("accepted");
+  expect(()=>applyRoomCommand(requested,"11",{type:"respondRequest",requestId:requested.requests[0].id,accept:true},true)).toThrow();
+ });
  it("allows only the host to advance the shared day",()=>{
   expect(()=>applyRoomCommand(state(),"22",{type:"endDay"},false)).toThrow("میزبان");
   expect(applyRoomCommand(state(),"11",{type:"endDay"},true).day).toBe(2);
