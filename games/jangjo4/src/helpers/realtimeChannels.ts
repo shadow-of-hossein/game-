@@ -5,3 +5,7 @@ export const channels = {
   state: (id: string | number) => "state:" + id,
   user: (id: string | number) => "user:" + id,
 } as const;
+export const channelsForMember = (roomIds: Array<string | number>, userId: string | number) => {
+  const uniqueRoomIds = [...new Set(roomIds.map(String))];
+  return [channels.lobby(), channels.user(userId), ...uniqueRoomIds.flatMap(id => [channels.room(id), channels.state(id), channels.presence(id)])];
+};
