@@ -4,6 +4,7 @@ import {applyRoomCommand,type RoomCommand,type RoomState} from "../helpers/gameE
 import {channels} from "../helpers/realtimeChannels";
 import {publish} from "@floot/realtime";
 import {schema} from "./room_action_POST.schema";
+import type {JsonObject} from "../helpers/schema";
 import superjson from "superjson";
 const json=(data:unknown,status=200)=>new Response(superjson.stringify(data),{status,headers:{"Content-Type":"application/json"}});
 export async function handle(request:Request){
@@ -18,7 +19,7 @@ export async function handle(request:Request){
    if(!room||room.status!=="playing")throw new Error("بازی این اتاق هنوز آغاز نشده است.");
    const {roomId,...command}=input;
    gameState=applyRoomCommand(room.gameState as unknown as RoomState,String(user.id),command as RoomCommand,member.role==="host");
-   await trx.updateTable("gameRooms").set({gameState,updatedAt:new Date()}).where("id","=",roomId).execute();
+   await trx.updateTable("gameRooms").set({gameState:gameState as unknown as JsonObject,updatedAt:new Date()}).where("id","=",roomId).execute();
   });
   if(!gameState)throw new Error("وضعیت بازی به‌روزرسانی نشد.");
   await publish(channels.room(input.roomId),{type:"game_state",gameState});
