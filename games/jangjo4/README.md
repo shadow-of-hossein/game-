@@ -32,3 +32,5 @@ The local preview uses dev-only authentication and realtime adapters under `src/
 - Rival kingdoms train abstract guard units according to the selected difficulty and advance toward the player's fortress.
 - Fortification can be repaired with resources; nearby rival units apply gradual, non-graphic siege pressure.
 - The multiplayer board now shows terrain-aware castle and troop markers; players can issue movement orders, transfer resources, and send/accept/decline resource requests between kingdoms.
+
+- Shared diplomatic ledger shows resource requests, responses and royal letters to all room participants; only the addressed kingdom can accept a request or mark a letter read.
