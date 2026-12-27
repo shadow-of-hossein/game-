@@ -10,6 +10,8 @@ export const schema=z.discriminatedUnion("type",[
  z.object({type:z.literal("trade"),roomId,targetId:z.number().int().min(0).max(7),resource:z.enum(["gold","wood","stone","iron","food","leather"]),amount:z.number().int().min(1).max(500)}),
  z.object({type:z.literal("request"),roomId,targetId:z.number().int().min(0).max(7),resource:z.enum(["gold","wood","stone","iron","food","leather"]),amount:z.number().int().min(1).max(500)}),
  z.object({type:z.literal("respondRequest"),roomId,requestId:z.string().min(5).max(64),accept:z.boolean()}),
+ z.object({type:z.literal("letter"),roomId,targetId:z.number().int().min(0).max(7),text:z.string().trim().min(1).max(600)}),
+ z.object({type:z.literal("markLetter"),roomId,letterId:z.string().min(5).max(64)}),
  z.object({type:z.literal("siege"),roomId,targetId:z.number().int().min(0).max(7)}),
  z.object({type:z.literal("endDay"),roomId})
 ]);
