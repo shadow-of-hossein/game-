@@ -26,10 +26,11 @@ export async function handle(request: Request) {
       let roomStatus = "lobby";
       await db.transaction().execute(async trx => {
         const room = await trx.selectFrom("gameRooms").selectAll().where("id", "=", input.roomId).forUpdate().executeTakeFirst();
-        if (!room || room.status === "finished" || (role === "player" && room.status !== "lobby")) throw new Error("این اتاق برای ورود بازیکن در دسترس نیست؛ در صورت شروع بازی از حالت تماشا استفاده کن.");
+        if (!room || room.status === "finished") throw new Error("این اتاق دیگر در دسترس نیست.");
         roomStatus = room.status;
         const existing = await trx.selectFrom("gameRoomMembers").select(["id","role"]).where("roomId", "=", input.roomId).where("userId", "=", user.id).executeTakeFirst();
         if (existing) { role = existing.role; return; }
+        if (role === "player" && room.status !== "lobby") throw new Error("بازی آغاز شده است؛ فقط تماشاگر می‌تواند وارد شود.");
         const count = await trx.selectFrom("gameRoomMembers").select(db.fn.countAll<number>().as("count")).where("roomId", "=", input.roomId).where("role", "!=", "spectator").executeTakeFirstOrThrow();
         if (role === "player" && Number(count.count) >= room.maxPlayers) throw new Error("ظرفیت بازیکنان این اتاق تکمیل است.");
         if (role === "spectator" && Number(count.count) > 30) throw new Error("ظرفیت تماشاگران تکمیل است.");
