@@ -125,7 +125,7 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
   if(!own.troops.length)throw new Error("برای این فرمان، سپاه آماده لازم است.");
   const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive);
   if(!target)throw new Error("قلمرو رقیب پیدا نشد.");
-  const engaged=own.troops.filter(t=>distance(t,target)<=7).length;if(!engaged)throw new Error("سپاه هنوز به محدودهٔ این قلعه نرسیده است.");const damage=engaged*5,fortification=Math.max(0,target.fortification-damage),captured=fortification===0;
+  const engaged=own.troops.filter(t=>distance(t,target)<=7).length;if(!engaged)throw new Error("سپاه هنوز به محدودهٔ این قلعه نرسیده است.");const moatCount=target.buildings.filter(b=>b.kind==="moat").length,damage=engaged*5*Math.max(.5,1-moatCount*.1),fortification=Math.max(0,target.fortification-damage),captured=fortification===0;
   next={...next,kingdoms:next.kingdoms.map(k=>k.id===target.id?{...k,fortification,alive:!captured}:k)};
   next.log=appendLog(next,captured?"قلمرو "+target.name+" سقوط کرد.":"استحکامات "+target.name+" آسیب دید.");
   if(next.kingdoms.filter(k=>k.id!==own.id&&k.alive).length===0)next.phase="finished";
