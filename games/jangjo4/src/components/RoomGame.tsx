@@ -1,24 +1,366 @@
-import React,{useState} from "react";
+import React, { useState } from "react";
 import styles from "./RoomGame.module.css";
-import {postRoomAction} from "../endpoints/room_action_POST.schema";
-import type {RoomState,RoomBuild,RoomUnit} from "../helpers/gameEngine";
+import { postRoomAction } from "../endpoints/room_action_POST.schema";
+import type { RoomState, RoomBuild, RoomUnit } from "../helpers/gameEngine";
 
-type Props={roomId:string;gameState:RoomState;userId:number;isHost:boolean;isSpectator:boolean;onState:(state:RoomState)=>void};
-const resourceLabels:{key:keyof RoomState["kingdoms"][number]["resources"];label:string}[]=[{key:"gold",label:"سکه"},{key:"wood",label:"چوب"},{key:"stone",label:"سنگ"},{key:"iron",label:"آهن"},{key:"food",label:"آذوقه"},{key:"leather",label:"چرم"}];
-const buildOptions:{kind:RoomBuild;label:string}[]=[{kind:"farm",label:"مزرعه"},{kind:"wood",label:"چوب‌بری"},{kind:"quarry",label:"معدن سنگ"},{kind:"mine",label:"معدن آهن"},{kind:"market",label:"بازار"},{kind:"wall",label:"دیوار"}];
-const unitOptions:{kind:RoomUnit;label:string}[]=[{kind:"guard",label:"نگهبان"},{kind:"archer",label:"کماندار"},{kind:"cavalry",label:"سواره‌نظام"},{kind:"engineer",label:"مهندس"}];
-export function RoomGame({roomId,gameState,userId,isHost,isSpectator,onState}:Props){
- const [busy,setBusy]=useState(false),[error,setError]=useState(""),[tax,setTax]=useState(0),[tradeTarget,setTradeTarget]=useState(0),[tradeResource,setTradeResource]=useState<keyof RoomState["kingdoms"][number]["resources"]>("wood"),[tradeAmount,setTradeAmount]=useState(20),[letterText,setLetterText]=useState("");
- const me=gameState.kingdoms.find(k=>k.userId===String(userId));
- const tradeTargets=gameState.kingdoms.filter(k=>k.id!==me?.id&&k.alive),tradeTargetId=tradeTargets.some(k=>k.id===tradeTarget)?tradeTarget:(tradeTargets[0]?.id??0);
- const act=async(command:Record<string,unknown>)=>{if(!me)return;setBusy(true);setError("");try{const result=await postRoomAction({...command,roomId} as any);onState(result.gameState);}catch(e){setError(e instanceof Error?e.message:"فرمان اجرا نشد.");}finally{setBusy(false);}};
- const build=(kind:RoomBuild)=>{if(!me)return;const spots=[[me.x-8,me.y+5],[me.x+8,me.y+4],[me.x-6,me.y-6],[me.x+6,me.y-6],[me.x,me.y+11],[me.x-11,me.y],[me.x+11,me.y]];const spot=spots.find(([x,y])=>x>=0&&x<=80&&y>=0&&y<=80&&Math.hypot(me.x-x,me.y-y)<=17&&!me.buildings.some(b=>Math.hypot(b.x-x,b.y-y)<1.8));if(!spot){setError("فضای خالی برای ساخت پیدا نشد.");return;}void act({type:"build",kind,x:spot[0],y:spot[1]});};
- if(!me&&!isSpectator)return <div className={styles.missing}>قلمرو این بازیکن در وضعیت بازی پیدا نشد.</div>;
- return <section className={styles.game}>
-  <header className={styles.heading}><div><small>میدان مشترک · روز {gameState.day}</small><h2>{gameState.phase==="finished"?"نبرد پایان یافت":"فرماندهی قلمرو"}</h2></div><span>نسخهٔ زنده · {gameState.revision}</span></header>
-  <div className={styles.layout}>
-   <div className={styles.world}><div className={styles.mapTitle}>نقشهٔ قلمروها · {gameState.terrain}</div><div className={styles.mapBoard} data-terrain={gameState.terrain} onClick={e=>{if(isSpectator||!me||!me.troops.length)return;const rect=e.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(80,Math.round((e.clientX-rect.left)/rect.width*80))),y=Math.max(0,Math.min(80,Math.round((e.clientY-rect.top)/rect.height*80)));void act({type:"move",x,y});}}>{gameState.kingdoms.filter(k=>k.alive).map(k=><div key={k.id} className={styles.mapMarker} style={{left:(k.x/80*100)+"%",top:(k.y/80*100)+"%",borderColor:k.color}}><span style={{background:k.color}}>♜</span><small>{k.name}</small></div>)}{gameState.kingdoms.flatMap(k=>k.troops.map(t=><i key={k.id+"-"+t.id} className={styles.troopMarker} style={{left:(t.x/80*100)+"%",top:(t.y/80*100)+"%",background:k.color}}/>))}</div><div className={styles.kingdoms}>{gameState.kingdoms.map(k=><article key={k.id} className={k.userId===String(userId)?styles.own:!k.alive?styles.fallen:styles.kingdom} style={{borderColor:k.color}}><div className={styles.flag} style={{background:k.color}}>♛</div><div className={styles.realmName}><b>{k.name}</b><small>{k.userId===String(userId)?"قلمرو شما":k.alive?"پادشاه همسایه":"قلمرو سقوط کرده"}</small></div><div className={styles.realmStats}><span>رضایت <b>{Math.round(k.morale)}٪</b></span><span>استحکامات <b>{Math.round(k.fortification)}٪</b></span><span>جمعیت <b>{k.population}</b></span><span>سپاه <b>{k.troops.length}</b></span></div></article>)}</div><h3>وقایع میدان</h3><div className={styles.log}>{gameState.log.slice(0,6).map((line,i)=><p key={i}>◆ {line}</p>)}</div></div>
-   <aside className={styles.commands}>{isSpectator?<><h3>حالت تماشا</h3><p className={styles.busy}>شما تماشاگر این میدان هستید؛ وضعیت قلمروها و گزارش روزانه به‌صورت زنده نمایش داده می‌شود.</p><h3>قلمروهای میدان</h3><div className={styles.resources}>{gameState.kingdoms.map(k=><div key={k.id}><span>{k.name}</span><b>{k.alive?"فعال":"سقوط"}</b></div>)}</div></>:<><h3>منابع قلمرو شما</h3><div className={styles.resources}>{resourceLabels.map(r=><div key={r.key}><span>{r.label}</span><b>{Math.floor(me!.resources[r.key]).toLocaleString("fa-IR")}</b></div>)}</div><h3>ساخت‌وساز</h3><div className={styles.buttons}>{buildOptions.map(o=><button key={o.kind} disabled={busy||gameState.phase!=="playing"} onClick={()=>build(o.kind)}>{o.label}</button>)}</div><h3>آموزش نیرو</h3><div className={styles.buttons}>{unitOptions.map(o=><button key={o.kind} disabled={busy||gameState.phase!=="playing"} onClick={()=>void act({type:"train",kind:o.kind})}>{o.label}</button>)}</div><h3>مالیات</h3><div className={styles.tax}><input type="range" min="-3" max="4" value={tax} onChange={e=>setTax(+e.target.value)}/><b>{tax}%</b></div><button className={styles.action} disabled={busy||gameState.phase!=="playing"} onClick={()=>void act({type:"tax",value:tax})}>اعمال نرخ مالیات</button><h3>دادوستد منابع</h3><select className={styles.tradeSelect} value={tradeTargetId} onChange={e=>setTradeTarget(+e.target.value)}>{tradeTargets.map(k=><option key={k.id} value={k.id}>{k.name}</option>)}</select><select className={styles.tradeSelect} value={tradeResource} onChange={e=>setTradeResource(e.target.value as keyof RoomState["kingdoms"][number]["resources"])}>{resourceLabels.map(r=><option key={r.key} value={r.key}>{r.label}</option>)}</select><input className={styles.tradeAmount} type="number" min="1" max="500" value={tradeAmount} onChange={e=>setTradeAmount(Math.max(1,Math.min(500,+e.target.value||1)))}/><div className={styles.tradeButtons}><button className={styles.action} disabled={busy||!tradeTargets.length||gameState.phase!=="playing"} onClick={()=>void act({type:"trade",targetId:tradeTargetId,resource:tradeResource,amount:tradeAmount})}>ارسال منبع</button><button className={styles.action} disabled={busy||!tradeTargets.length||gameState.phase!=="playing"} onClick={()=>void act({type:"request",targetId:tradeTargetId,resource:tradeResource,amount:tradeAmount})}>درخواست منبع</button></div>{(gameState.requests||[]).filter(r=>r.toUserId===String(userId)&&r.status==="pending").length>0&&<><h3>درخواست‌های دریافتی</h3>{(gameState.requests||[]).filter(r=>r.toUserId===String(userId)&&r.status==="pending").map(r=><div className={styles.requestRow} key={r.id}><span>{gameState.kingdoms.find(k=>k.userId===r.fromUserId)?.name||"قلمرو همسایه"} · {r.amount} {resourceLabels.find(v=>v.key===r.resource)?.label||r.resource}</span><div><button disabled={busy} onClick={()=>void act({type:"respondRequest",requestId:r.id,accept:true})}>پذیرش</button><button disabled={busy} onClick={()=>void act({type:"respondRequest",requestId:r.id,accept:false})}>رد</button></div></div>)}</>}{(gameState.requests||[]).filter(r=>r.fromUserId===String(userId)).length>0&&<><h3>وضعیت درخواست‌های من</h3>{(gameState.requests||[]).filter(r=>r.fromUserId===String(userId)).slice(-4).map(r=><div className={styles.requestRow} key={r.id}><span>{gameState.kingdoms.find(k=>k.userId===r.toUserId)?.name||"قلمرو همسایه"} · {r.amount} {resourceLabels.find(v=>v.key===r.resource)?.label||r.resource}</span><b>{r.status==="pending"?"در انتظار پاسخ":r.status==="accepted"?"پذیرفته شد":"رد شد"}</b></div>)}</>}<h3>نامه‌نگاری سلطنتی</h3><textarea className={styles.letterText} value={letterText} maxLength={600} onChange={e=>setLetterText(e.target.value)} placeholder="نامه‌ای برای پادشاه همسایه بنویس..."/><button className={styles.action} disabled={busy||!tradeTargets.length||!letterText.trim()||gameState.phase!=="playing"} onClick={()=>{void act({type:"letter",targetId:tradeTargetId,text:letterText});setLetterText("");}}>مهر و ارسال نامه</button>{(gameState.letters||[]).filter(l=>l.toUserId===String(userId)).slice(-4).map(l=><div className={styles.letterCard} key={l.id}><b>از {gameState.kingdoms.find(k=>k.userId===l.fromUserId)?.name||"دربار همسایه"}</b><p>{l.text}</p><small>روز {l.day} · {l.read?"خوانده شده":"خوانده نشده"}</small>{!l.read&&<button onClick={()=>void act({type:"markLetter",letterId:l.id})}>خواندم</button>}</div>}<h3>فرمان نظامی</h3><div className={styles.sieges}>{gameState.kingdoms.filter(k=>k.id!==me!.id&&k.alive).map(k=><div key={k.id}><button disabled={busy||!me!.troops.length||gameState.phase!=="playing"} onClick={()=>void act({type:"move",x:k.x,y:k.y})}>حرکت به سوی {k.name}</button><button disabled={busy||!me!.troops.length||gameState.phase!=="playing"} onClick={()=>void act({type:"siege",targetId:k.id})}>محاصره</button></div>)}</div>{isHost&&<button className={styles.endDay} disabled={busy||gameState.phase!=="playing"} onClick={()=>void act({type:"endDay"})}>پایان روز و محاسبهٔ اقتصاد</button>}{error&&<p className={styles.error}>{error}</p>}{busy&&<small className={styles.busy}>در حال همگام‌سازی...</small>}</>}</aside>
-  </div>
- </section>;
+type Props = {
+  roomId: string;
+  gameState: RoomState;
+  userId: number;
+  isHost: boolean;
+  isSpectator: boolean;
+  onState: (state: RoomState) => void;
+};
+
+type ResourceKey = keyof RoomState["kingdoms"][number]["resources"];
+
+const resourceLabels: { key: ResourceKey; label: string }[] = [
+  { key: "gold", label: "سکه" },
+  { key: "wood", label: "چوب" },
+  { key: "stone", label: "سنگ" },
+  { key: "iron", label: "آهن" },
+  { key: "food", label: "آذوقه" },
+  { key: "leather", label: "چرم" },
+];
+
+const buildOptions: { kind: RoomBuild; label: string }[] = [
+  { kind: "farm", label: "مزرعه" },
+  { kind: "wood", label: "چوب‌بری" },
+  { kind: "quarry", label: "معدن سنگ" },
+  { kind: "mine", label: "معدن آهن" },
+  { kind: "market", label: "بازار" },
+  { kind: "wall", label: "دیوار" },
+];
+
+const unitOptions: { kind: RoomUnit; label: string }[] = [
+  { kind: "guard", label: "نگهبان" },
+  { kind: "archer", label: "کماندار" },
+  { kind: "cavalry", label: "سواره‌نظام" },
+  { kind: "engineer", label: "مهندس" },
+];
+
+export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onState }: Props) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [tax, setTax] = useState(0);
+  const [tradeTarget, setTradeTarget] = useState(0);
+  const [tradeResource, setTradeResource] = useState<ResourceKey>("wood");
+  const [tradeAmount, setTradeAmount] = useState(20);
+  const [letterText, setLetterText] = useState("");
+
+  const me = gameState.kingdoms.find((kingdom) => kingdom.userId === String(userId));
+  const targets = gameState.kingdoms.filter((kingdom) => kingdom.id !== me?.id && kingdom.alive);
+  const targetId = targets.some((kingdom) => kingdom.id === tradeTarget) ? tradeTarget : (targets[0]?.id ?? 0);
+  const requests = gameState.requests || [];
+  const letters = gameState.letters || [];
+  const incomingRequests = requests.filter((request) => request.toUserId === String(userId) && request.status === "pending");
+  const outgoingRequests = requests.filter((request) => request.fromUserId === String(userId)).slice(-4);
+
+  const act = async (command: Record<string, unknown>) => {
+    if (!me) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await postRoomAction({ ...command, roomId } as any);
+      onState(result.gameState);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "فرمان اجرا نشد.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const build = (kind: RoomBuild) => {
+    if (!me) return;
+    const spots = [
+      [me.x - 8, me.y + 5],
+      [me.x + 8, me.y + 4],
+      [me.x - 6, me.y - 6],
+      [me.x + 6, me.y - 6],
+      [me.x, me.y + 11],
+      [me.x - 11, me.y],
+      [me.x + 11, me.y],
+    ];
+    const spot = spots.find(([x, y]) =>
+      x >= 0 &&
+      x <= 80 &&
+      y >= 0 &&
+      y <= 80 &&
+      Math.hypot(me.x - x, me.y - y) <= 17 &&
+      !me.buildings.some((building) => Math.hypot(building.x - x, building.y - y) < 1.8)
+    );
+    if (!spot) {
+      setError("فضای خالی برای ساخت پیدا نشد.");
+      return;
+    }
+    void act({ type: "build", kind, x: spot[0], y: spot[1] });
+  };
+
+  if (!me && !isSpectator) {
+    return <div className={styles.missing}>قلمرو این بازیکن در وضعیت بازی پیدا نشد.</div>;
+  }
+
+  return (
+    <section className={styles.game}>
+      <header className={styles.heading}>
+        <div>
+          <small>میدان مشترک · روز {gameState.day}</small>
+          <h2>{gameState.phase === "finished" ? "نبرد پایان یافت" : "فرماندهی قلمرو"}</h2>
+        </div>
+        <span>
+          {gameState.phase === "finished"
+            ? "پیروز: " + (gameState.kingdoms.find((kingdom) => kingdom.alive)?.name || "نامشخص")
+            : "نسخهٔ زنده · " + gameState.revision}
+        </span>
+      </header>
+
+      <div className={styles.layout}>
+        <div className={styles.world}>
+          <div className={styles.mapTitle}>نقشهٔ قلمروها · {gameState.terrain}</div>
+          <div
+            className={styles.mapBoard}
+            data-terrain={gameState.terrain}
+            onClick={(event) => {
+              if (isSpectator || !me || !me.troops.length) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = Math.max(0, Math.min(80, Math.round(((event.clientX - rect.left) / rect.width) * 80)));
+              const y = Math.max(0, Math.min(80, Math.round(((event.clientY - rect.top) / rect.height) * 80)));
+              void act({ type: "move", x, y });
+            }}
+          >
+            {gameState.kingdoms.filter((kingdom) => kingdom.alive).map((kingdom) => (
+              <div
+                key={kingdom.id}
+                className={styles.mapMarker}
+                style={{ left: (kingdom.x / 80 * 100) + "%", top: (kingdom.y / 80 * 100) + "%", borderColor: kingdom.color }}
+              >
+                <span style={{ background: kingdom.color }}>♜</span>
+                <small>{kingdom.name}</small>
+              </div>
+            ))}
+            {gameState.kingdoms.flatMap((kingdom) => kingdom.troops.map((troop) => (
+              <i
+                key={kingdom.id + "-" + troop.id}
+                className={styles.troopMarker}
+                style={{ left: (troop.x / 80 * 100) + "%", top: (troop.y / 80 * 100) + "%", background: kingdom.color }}
+              />
+            )))}
+          </div>
+
+          <div className={styles.kingdoms}>
+            {gameState.kingdoms.map((kingdom) => (
+              <article
+                key={kingdom.id}
+                className={kingdom.userId === String(userId) ? styles.own : !kingdom.alive ? styles.fallen : styles.kingdom}
+                style={{ borderColor: kingdom.color }}
+              >
+                <div className={styles.flag} style={{ background: kingdom.color }}>♛</div>
+                <div className={styles.realmName}>
+                  <b>{kingdom.name}</b>
+                  <small>
+                    {kingdom.userId === String(userId)
+                      ? "قلمرو شما"
+                      : kingdom.alive ? "پادشاه همسایه" : "قلمرو سقوط کرده"}
+                  </small>
+                </div>
+                <div className={styles.realmStats}>
+                  <span>رضایت <b>{Math.round(kingdom.morale)}٪</b></span>
+                  <span>استحکامات <b>{Math.round(kingdom.fortification)}٪</b></span>
+                  <span>جمعیت <b>{kingdom.population}</b></span>
+                  <span>سپاه <b>{kingdom.troops.length}</b></span>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <h3>وقایع میدان</h3>
+          <div className={styles.log}>
+            {gameState.log.slice(0, 6).map((line, index) => <p key={index}>◆ {line}</p>)}
+          </div>
+        </div>
+
+        <aside className={styles.commands}>
+          {isSpectator ? (
+            <>
+              <h3>حالت تماشا</h3>
+              <p className={styles.busy}>شما تماشاگر این میدان هستید؛ وضعیت قلمروها و گزارش روزانه به‌صورت زنده نمایش داده می‌شود.</p>
+              <h3>قلمروهای میدان</h3>
+              <div className={styles.resources}>
+                {gameState.kingdoms.map((kingdom) => (
+                  <div key={kingdom.id}>
+                    <span>{kingdom.name}</span>
+                    <b>{kingdom.alive ? "فعال" : "سقوط"}</b>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <h3>منابع قلمرو شما</h3>
+              <div className={styles.resources}>
+                {resourceLabels.map((resource) => (
+                  <div key={resource.key}>
+                    <span>{resource.label}</span>
+                    <b>{Math.floor(me!.resources[resource.key]).toLocaleString("fa-IR")}</b>
+                  </div>
+                ))}
+              </div>
+
+              <h3>ساخت‌وساز</h3>
+              <div className={styles.buttons}>
+                {buildOptions.map((option) => (
+                  <button key={option.kind} disabled={busy || gameState.phase !== "playing"} onClick={() => build(option.kind)}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+
+              <h3>آموزش نیرو</h3>
+              <div className={styles.buttons}>
+                {unitOptions.map((option) => (
+                  <button
+                    key={option.kind}
+                    disabled={busy || gameState.phase !== "playing"}
+                    onClick={() => void act({ type: "train", kind: option.kind })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+
+              <h3>مالیات</h3>
+              <div className={styles.tax}>
+                <input type="range" min="-3" max="4" value={tax} onChange={(event) => setTax(+event.target.value)} />
+                <b>{tax}%</b>
+              </div>
+              <button className={styles.action} disabled={busy || gameState.phase !== "playing"} onClick={() => void act({ type: "tax", value: tax })}>
+                اعمال نرخ مالیات
+              </button>
+
+              <h3>دادوستد منابع</h3>
+              <select className={styles.tradeSelect} value={targetId} onChange={(event) => setTradeTarget(+event.target.value)}>
+                {targets.map((kingdom) => <option key={kingdom.id} value={kingdom.id}>{kingdom.name}</option>)}
+              </select>
+              <select
+                className={styles.tradeSelect}
+                value={tradeResource}
+                onChange={(event) => setTradeResource(event.target.value as ResourceKey)}
+              >
+                {resourceLabels.map((resource) => <option key={resource.key} value={resource.key}>{resource.label}</option>)}
+              </select>
+              <input
+                className={styles.tradeAmount}
+                type="number"
+                min="1"
+                max="500"
+                value={tradeAmount}
+                onChange={(event) => setTradeAmount(Math.max(1, Math.min(500, +event.target.value || 1)))}
+              />
+              <div className={styles.tradeButtons}>
+                <button className={styles.action} disabled={busy || !targets.length || gameState.phase !== "playing"} onClick={() => void act({ type: "trade", targetId, resource: tradeResource, amount: tradeAmount })}>
+                  ارسال منبع
+                </button>
+                <button className={styles.action} disabled={busy || !targets.length || gameState.phase !== "playing"} onClick={() => void act({ type: "request", targetId, resource: tradeResource, amount: tradeAmount })}>
+                  درخواست منبع
+                </button>
+              </div>
+
+              {incomingRequests.length > 0 && (
+                <>
+                  <h3>درخواست‌های دریافتی</h3>
+                  {incomingRequests.map((request) => (
+                    <div className={styles.requestRow} key={request.id}>
+                      <span>
+                        {gameState.kingdoms.find((kingdom) => kingdom.userId === request.fromUserId)?.name || "قلمرو همسایه"}
+                        {" · "}{request.amount} {resourceLabels.find((resource) => resource.key === request.resource)?.label || request.resource}
+                      </span>
+                      <div>
+                        <button disabled={busy} onClick={() => void act({ type: "respondRequest", requestId: request.id, accept: true })}>پذیرش</button>
+                        <button disabled={busy} onClick={() => void act({ type: "respondRequest", requestId: request.id, accept: false })}>رد</button>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {outgoingRequests.length > 0 && (
+                <>
+                  <h3>وضعیت درخواست‌های من</h3>
+                  {outgoingRequests.map((request) => (
+                    <div className={styles.requestRow} key={request.id}>
+                      <span>
+                        {gameState.kingdoms.find((kingdom) => kingdom.userId === request.toUserId)?.name || "قلمرو همسایه"}
+                        {" · "}{request.amount} {resourceLabels.find((resource) => resource.key === request.resource)?.label || request.resource}
+                      </span>
+                      <b>{request.status === "pending" ? "در انتظار پاسخ" : request.status === "accepted" ? "پذیرفته شد" : "رد شد"}</b>
+                    </div>
+                  ))}
+                </>
+              )}
+
+              <h3>نامه‌نگاری سلطنتی</h3>
+              <textarea
+                className={styles.letterText}
+                value={letterText}
+                maxLength={600}
+                onChange={(event) => setLetterText(event.target.value)}
+                placeholder="نامه‌ای برای پادشاه همسایه بنویس..."
+              />
+              <button
+                className={styles.action}
+                disabled={busy || !targets.length || !letterText.trim() || gameState.phase !== "playing"}
+                onClick={() => {
+                  void act({ type: "letter", targetId, text: letterText });
+                  setLetterText("");
+                }}
+              >
+                مهر و ارسال نامه
+              </button>
+              {letters.slice(-6).map((letter) => (
+                <div className={styles.letterCard} key={letter.id}>
+                  <b>
+                    از {gameState.kingdoms.find((kingdom) => kingdom.userId === letter.fromUserId)?.name || "دربار همسایه"}
+                    {" به "}{gameState.kingdoms.find((kingdom) => kingdom.userId === letter.toUserId)?.name || "دربار همسایه"}
+                  </b>
+                  <p>{letter.text}</p>
+                  <small>روز {letter.day} · {letter.read ? "خوانده شده" : "خوانده نشده"}</small>
+                  {letter.toUserId === String(userId) && !letter.read && (
+                    <button onClick={() => void act({ type: "markLetter", letterId: letter.id })}>خواندم</button>
+                  )}
+                </div>
+              ))}
+
+              <h3>فرمان نظامی</h3>
+              <div className={styles.sieges}>
+                {gameState.kingdoms.filter((kingdom) => kingdom.id !== me!.id && kingdom.alive).map((kingdom) => (
+                  <div key={kingdom.id}>
+                    <button
+                      disabled={busy || !me!.troops.length || gameState.phase !== "playing"}
+                      onClick={() => void act({ type: "move", x: kingdom.x, y: kingdom.y })}
+                    >
+                      حرکت به سوی {kingdom.name}
+                    </button>
+                    <button
+                      disabled={busy || !me!.troops.length || gameState.phase !== "playing"}
+                      onClick={() => void act({ type: "siege", targetId: kingdom.id })}
+                    >
+                      محاصره
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {isHost && (
+                <button className={styles.endDay} disabled={busy || gameState.phase !== "playing"} onClick={() => void act({ type: "endDay" })}>
+                  پایان روز و محاسبهٔ اقتصاد
+                </button>
+              )}
+              {error && <p className={styles.error}>{error}</p>}
+              {busy && <small className={styles.busy}>در حال همگام‌سازی...</small>}
+            </>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
 }
