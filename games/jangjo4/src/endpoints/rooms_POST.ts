@@ -53,7 +53,7 @@ export async function handle(request: Request) {
       await publish(channels.room(input.roomId), { type: "room_member_left", userId: String(user.id) });
     } else if (input.action === "start") {
       const room = await db.selectFrom("gameRooms").selectAll().where("id", "=", input.roomId).executeTakeFirst();
-      if (!room || room.hostUserId !== user.id) throw new Error("فقط میزبان می‌تواند بازی را آغاز کند.");
+      if (!room || room.hostUserId !== user.id || room.status !== "lobby") throw new Error("فقط میزبان اتاق انتظار می‌تواند بازی را آغاز کند.");
       const members = await db.selectFrom("gameRoomMembers").select(["userId","displayName","role","kingdomId"]).where("roomId", "=", input.roomId).orderBy("joinedAt", "asc").execute();
       const state = initializeRoomState(members.filter(m => m.role !== "spectator").map(m => ({ userId: String(m.userId), name: m.displayName, role: m.role })), room.terrain) as unknown as JsonObject;
       await db.updateTable("gameRooms").set({ status: "playing", gameState: state, updatedAt: new Date() }).where("id", "=", input.roomId).execute();
