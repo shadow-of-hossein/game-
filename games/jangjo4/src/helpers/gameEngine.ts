@@ -81,7 +81,8 @@ export function applyRoomCommand(state:RoomState,actorUserId:string,command:Room
  }else if(command.type==="move"){
   if(command.x<0||command.x>80||command.y<0||command.y>80)throw new Error("مقصد حرکت معتبر نیست.");
   if(!own.troops.length)throw new Error("ابتدا باید نیرویی آموزش بدهی.");
-  next=updateOwn(k=>({...k,troops:k.troops.map(t=>({...t,tx:command.x,ty:command.y,moving:true}))}));
+  const selected=command.troopIds?.length?new Set(command.troopIds):null;
+  next=updateOwn(k=>({...k,troops:k.troops.map(t=>!selected||selected.has(t.id)?{...t,tx:command.x,ty:command.y,moving:true}:t)}));
   next.log=appendLog(next,"فرمان جابه‌جایی سپاه صادر شد.");
  }else if(command.type==="trade"){
   const target=next.kingdoms.find(k=>k.id===command.targetId&&k.id!==own.id&&k.alive);
