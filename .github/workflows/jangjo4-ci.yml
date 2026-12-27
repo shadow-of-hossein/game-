@@ -1,0 +1,26 @@
+name: Jangjo 4 CI
+on:
+  push:
+    branches: [jangjo4-development]
+    paths:
+      - "games/jangjo4/**"
+      - ".github/workflows/jangjo4-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "games/jangjo4/**"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: games/jangjo4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
