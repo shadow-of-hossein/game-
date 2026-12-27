@@ -6,6 +6,7 @@ import { publish } from "@floot/realtime";
 import superjson from "superjson";
 import { randomBytes } from "node:crypto";
 import { initializeRoomState } from "../helpers/gameEngine";
+import type { JsonObject } from "../helpers/schema";
 const json = (data: unknown, status = 200) => new Response(superjson.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const roomCode = () => randomBytes(10).toString("hex").toUpperCase().slice(0, 12);
 export async function handle(request: Request) {
@@ -49,7 +50,7 @@ export async function handle(request: Request) {
       const room = await db.selectFrom("gameRooms").selectAll().where("id", "=", input.roomId).executeTakeFirst();
       if (!room || room.hostUserId !== user.id) throw new Error("فقط میزبان می‌تواند بازی را آغاز کند.");
       const members = await db.selectFrom("gameRoomMembers").select(["userId","displayName","role","kingdomId"]).where("roomId", "=", input.roomId).orderBy("joinedAt", "asc").execute();
-      const state = initializeRoomState(members.map(m => ({ userId: String(m.userId), name: m.displayName, role: m.role })), room.terrain);
+      const state = initializeRoomState(members.map(m => ({ userId: String(m.userId), name: m.displayName, role: m.role })), room.terrain) as unknown as JsonObject;
       await db.updateTable("gameRooms").set({ status: "playing", gameState: state, updatedAt: new Date() }).where("id", "=", input.roomId).execute();
       await publish(channels.room(input.roomId), { type: "room_started", gameState: state });
       output = { roomId: input.roomId, role: "host", status: "playing", gameState: state };
