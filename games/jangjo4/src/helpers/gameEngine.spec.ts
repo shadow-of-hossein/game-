@@ -34,6 +34,13 @@ describe("multiplayer room engine",()=>{
   expect(after.kingdoms[1].idle).toBe(before.kingdoms[1].idle-1);
   expect(after.kingdoms[0]).toEqual(before.kingdoms[0]);
  });
+ it("transfers resources between kingdoms without changing the source state",()=>{
+  const before=state();
+  const after=applyRoomCommand(before,"11",{type:"trade",targetId:1,resource:"wood",amount:25},true);
+  expect(after.kingdoms[0].resources.wood).toBe(before.kingdoms[0].resources.wood-25);
+  expect(after.kingdoms[1].resources.wood).toBe(before.kingdoms[1].resources.wood+25);
+  expect(before.kingdoms[0].resources.wood).toBe(230);
+ });
  it("allows only the host to advance the shared day",()=>{
   expect(()=>applyRoomCommand(state(),"22",{type:"endDay"},false)).toThrow("میزبان");
   expect(applyRoomCommand(state(),"11",{type:"endDay"},true).day).toBe(2);
