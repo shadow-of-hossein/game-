@@ -15,6 +15,7 @@ export async function handle(request:Request){
   await db.transaction().execute(async trx=>{
    const member=await trx.selectFrom("gameRoomMembers").select("role").where("roomId","=",input.roomId).where("userId","=",user.id).executeTakeFirst();
    if(!member)throw new Error("عضویت در این اتاق تأیید نشد.");
+   if(member.role==="spectator")throw new Error("تماشاگران فقط اجازهٔ مشاهده و گفت‌وگو دارند.");
    const room=await trx.selectFrom("gameRooms").select(["status","gameState"]).where("id","=",input.roomId).forUpdate().executeTakeFirst();
    if(!room||room.status!=="playing")throw new Error("بازی این اتاق هنوز آغاز نشده است.");
    const {roomId,...command}=input;
