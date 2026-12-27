@@ -24,14 +24,20 @@ const resourceLabels: { key: ResourceKey; label: string }[] = [
 ];
 
 const buildOptions: { kind: RoomBuild; label: string }[] = [
+  { kind: "house", label: "خانه" },
   { kind: "farm", label: "مزرعه" },
   { kind: "wood", label: "چوب‌بری" },
   { kind: "quarry", label: "معدن سنگ" },
   { kind: "mine", label: "معدن آهن" },
-  { kind: "market", label: "بازار" },
-  { kind: "wall", label: "دیوار" },
-  { kind: "moat", label: "خندق" },
   { kind: "hunt", label: "شکارگاه" },
+  { kind: "market", label: "بازار" },
+  { kind: "barracks", label: "سربازخانه" },
+  { kind: "archery", label: "کمان‌سازی" },
+  { kind: "stable", label: "اصطبل" },
+  { kind: "wall", label: "دیوار" },
+  { kind: "tower", label: "برج" },
+  { kind: "moat", label: "خندق" },
+  { kind: "park", label: "باغ" },
 ];
 
 const unitOptions: { kind: RoomUnit; label: string }[] = [
@@ -74,15 +80,11 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
 
   const build = (kind: RoomBuild) => {
     if (!me) return;
-    const spots = [
-      [me.x - 8, me.y + 5],
-      [me.x + 8, me.y + 4],
-      [me.x - 6, me.y - 6],
-      [me.x + 6, me.y - 6],
-      [me.x, me.y + 11],
-      [me.x - 11, me.y],
-      [me.x + 11, me.y],
-    ];
+    const spots = Array.from({ length: 80 }, (_, index) => {
+      const angle = index * 2.399;
+      const radius = 4 + Math.sqrt(index) * 1.3;
+      return [Math.round(me.x + Math.cos(angle) * radius), Math.round(me.y + Math.sin(angle) * radius)];
+    });
     const spot = spots.find(([x, y]) =>
       x >= 0 &&
       x <= 80 &&
