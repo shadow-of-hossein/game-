@@ -1,0 +1,42 @@
+import {describe,expect,it} from "vitest";
+import {applyRoomCommand,initializeRoomState} from "./gameEngine";
+
+const state=()=>initializeRoomState([
+ {userId:"11",name:"شاه نخست",role:"host"},
+ {userId:"22",name:"شاه دوم",role:"player"}
+],"forest");
+
+describe("multiplayer room engine",()=>{
+ it("creates one isolated kingdom for each room member",()=>{
+  const game=state();
+  expect(game.kingdoms).toHaveLength(2);
+  expect(game.kingdoms[0].userId).toBe("11");
+  expect(game.kingdoms[1].userId).toBe("22");
+  expect(game.day).toBe(1);
+ });
+ it("builds only in the acting player's realm and charges its resources",()=>{
+  const before=state();
+  const after=applyRoomCommand(before,"11",{type:"build",kind:"farm",x:10,y:30},true);
+  expect(after.kingdoms[0].buildings.at(-1)?.kind).toBe("farm");
+  expect(after.kingdoms[0].resources.wood).toBe(before.kingdoms[0].resources.wood-20);
+  expect(after.kingdoms[1]).toEqual(before.kingdoms[1]);
+  expect(before.kingdoms[0].buildings).toHaveLength(3);
+ });
+ it("trains a troop from the acting player's idle population",()=>{
+  const before=state();
+  const after=applyRoomCommand(before,"22",{type:"train",kind:"guard"},false);
+  expect(after.kingdoms[1].troops).toHaveLength(1);
+  expect(after.kingdoms[1].idle).toBe(before.kingdoms[1].idle-1);
+  expect(after.kingdoms[0]).toEqual(before.kingdoms[0]);
+ });
+ it("allows only the host to advance the shared day",()=>{
+  expect(()=>applyRoomCommand(state(),"22",{type:"endDay"},false)).toThrow("میزبان");
+  expect(applyRoomCommand(state(),"11",{type:"endDay"},true).day).toBe(2);
+ });
+ it("resolves a siege as abstract fortification damage",()=>{
+  let game=applyRoomCommand(state(),"11",{type:"train",kind:"guard"},true);
+  game=applyRoomCommand(game,"11",{type:"siege",targetId:1},true);
+  expect(game.kingdoms[1].fortification).toBe(95);
+  expect(game.kingdoms[1].alive).toBe(true);
+ });
+});
