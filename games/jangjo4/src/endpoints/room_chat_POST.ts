@@ -11,6 +11,8 @@ export async function handle(request: Request) {
     const input = schema.parse(superjson.parse(await request.text()));
     const member = await db.selectFrom("gameRoomMembers").select("id").where("roomId", "=", input.roomId).where("userId", "=", user.id).executeTakeFirst();
     if (!member) return json({ error: "عضویت در این اتاق تأیید نشد." }, 403);
+    const last = await db.selectFrom("gameRoomMessages").select("createdAt").where("roomId", "=", input.roomId).where("userId", "=", user.id).orderBy("createdAt", "desc").executeTakeFirst();
+    if (last && Date.now() - new Date(last.createdAt).getTime() < 1200) return json({ error: "برای ارسال پیام بعدی کمی صبر کن." }, 429);
     const row = await db.insertInto("gameRoomMessages").values({ roomId: input.roomId, userId: user.id, body: input.body }).returning(["id","createdAt"]).executeTakeFirstOrThrow();
     const message = { id: String(row.id), sender: user.displayName, userId: String(user.id), body: input.body, createdAt: row.createdAt };
     await publish(channels.room(input.roomId), { type: "chat_message", message });
