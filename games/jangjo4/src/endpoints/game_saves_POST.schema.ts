@@ -1,7 +1,7 @@
 import {z} from "zod";
 import superjson from "superjson";
 export const schema=z.discriminatedUnion("action",[
- z.object({action:z.literal("save"),title:z.string().trim().min(1).max(80),gameState:z.record(z.string(),z.json())}),
+ z.object({action:z.literal("save"),title:z.string().trim().min(1).max(80),gameState:z.record(z.string(),z.any())}),
  z.object({action:z.literal("load"),id:z.string().regex(/^[0-9]+$/)}),
  z.object({action:z.literal("delete"),id:z.string().regex(/^[0-9]+$/)})
 ]);
