@@ -22,6 +22,7 @@ All notable changes to Jangjo 4 are documented here.
 ### Security and reliability
 - Authenticated room actions and server-authoritative game state.
 - Client-side realtime publishing disabled; state changes use authenticated endpoints.
+- Realtime tokens are scoped to the user's active room memberships; wildcard room subscriptions are not granted.
 - Room chat rate limiting.
 - TypeScript checking, 18 unit tests and production Vite build passing in GitHub Actions.
 
