@@ -33,7 +33,7 @@ export async function handle(request: Request) {
         if (role === "player" && room.status !== "lobby") throw new Error("بازی آغاز شده است؛ فقط تماشاگر می‌تواند وارد شود.");
         const count = await trx.selectFrom("gameRoomMembers").select(db.fn.countAll<number>().as("count")).where("roomId", "=", input.roomId).where("role", "!=", "spectator").executeTakeFirstOrThrow();
         if (role === "player" && Number(count.count) >= room.maxPlayers) throw new Error("ظرفیت بازیکنان این اتاق تکمیل است.");
-        if (role === "spectator" && Number(count.count) > 30) throw new Error("ظرفیت تماشاگران تکمیل است.");
+        if (role === "spectator" && Number(count.count) >= 30) throw new Error("ظرفیت تماشاگران تکمیل است.");
         const kingdomId = role === "player" ? Number(count.count) : null;
         await trx.insertInto("gameRoomMembers").values({ roomId: input.roomId, userId: user.id, displayName: user.displayName || user.email, role, kingdomId }).execute();
       });
