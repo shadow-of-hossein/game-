@@ -22,18 +22,22 @@ export async function handle(request: Request) {
       });
       output = { roomId: id, role: "host", status: "lobby" };
     } else if (input.action === "join") {
-      let role = "player";
+      let role: string = input.role ?? "player";
+      let roomStatus = "lobby";
       await db.transaction().execute(async trx => {
         const room = await trx.selectFrom("gameRooms").selectAll().where("id", "=", input.roomId).forUpdate().executeTakeFirst();
-        if (!room || room.status !== "lobby") throw new Error("این اتاق در دسترس نیست یا بازی آغاز شده است.");
+        if (!room || room.status === "finished" || (role === "player" && room.status !== "lobby")) throw new Error("این اتاق برای ورود بازیکن در دسترس نیست؛ در صورت شروع بازی از حالت تماشا استفاده کن.");
+        roomStatus = room.status;
         const existing = await trx.selectFrom("gameRoomMembers").select(["id","role"]).where("roomId", "=", input.roomId).where("userId", "=", user.id).executeTakeFirst();
         if (existing) { role = existing.role; return; }
-        const count = await trx.selectFrom("gameRoomMembers").select(db.fn.countAll<number>().as("count")).where("roomId", "=", input.roomId).executeTakeFirstOrThrow();
-        if (Number(count.count) >= room.maxPlayers) throw new Error("ظرفیت این اتاق تکمیل است.");
-        await trx.insertInto("gameRoomMembers").values({ roomId: input.roomId, userId: user.id, displayName: user.displayName || user.email, role: "player", kingdomId: null }).execute();
+        const count = await trx.selectFrom("gameRoomMembers").select(db.fn.countAll<number>().as("count")).where("roomId", "=", input.roomId).where("role", "!=", "spectator").executeTakeFirstOrThrow();
+        if (role === "player" && Number(count.count) >= room.maxPlayers) throw new Error("ظرفیت بازیکنان این اتاق تکمیل است.");
+        if (role === "spectator" && Number(count.count) > 30) throw new Error("ظرفیت تماشاگران تکمیل است.");
+        const kingdomId = role === "player" ? Number(count.count) : null;
+        await trx.insertInto("gameRoomMembers").values({ roomId: input.roomId, userId: user.id, displayName: user.displayName || user.email, role, kingdomId }).execute();
       });
-      output = { roomId: input.roomId, role, status: "lobby" };
-      await publish(channels.room(input.roomId), { type: "room_member_joined", userId: String(user.id), name: user.displayName });
+      output = { roomId: input.roomId, role, status: roomStatus };
+      await publish(channels.room(input.roomId), { type: "room_member_joined", userId: String(user.id), name: user.displayName, role });
     } else if (input.action === "leave") {
       await db.transaction().execute(async trx => {
         const room = await trx.selectFrom("gameRooms").select(["hostUserId"]).where("id", "=", input.roomId).executeTakeFirst();
@@ -50,7 +54,7 @@ export async function handle(request: Request) {
       const room = await db.selectFrom("gameRooms").selectAll().where("id", "=", input.roomId).executeTakeFirst();
       if (!room || room.hostUserId !== user.id) throw new Error("فقط میزبان می‌تواند بازی را آغاز کند.");
       const members = await db.selectFrom("gameRoomMembers").select(["userId","displayName","role","kingdomId"]).where("roomId", "=", input.roomId).orderBy("joinedAt", "asc").execute();
-      const state = initializeRoomState(members.map(m => ({ userId: String(m.userId), name: m.displayName, role: m.role })), room.terrain) as unknown as JsonObject;
+      const state = initializeRoomState(members.filter(m => m.role !== "spectator").map(m => ({ userId: String(m.userId), name: m.displayName, role: m.role })), room.terrain) as unknown as JsonObject;
       await db.updateTable("gameRooms").set({ status: "playing", gameState: state, updatedAt: new Date() }).where("id", "=", input.roomId).execute();
       await publish(channels.room(input.roomId), { type: "room_started", gameState: state });
       output = { roomId: input.roomId, role: "host", status: "playing", gameState: state };
