@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { initializeRoomState } from "../helpers/gameEngine";
 import type { JsonObject } from "../helpers/schema";
 const json = (data: unknown, status = 200) => new Response(superjson.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-const roomCode = () => randomBytes(10).toString("hex").toUpperCase().slice(0, 12);
+const roomCode = () => randomBytes(10).toString("hex").toUpperCase().slice(0, 16);
 export async function handle(request: Request) {
   try {
     const { user } = await getServerUserSession(request);
