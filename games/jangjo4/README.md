@@ -3,8 +3,9 @@
 A Persian RTL strategy/kingdom-management game. This branch is an isolated development mirror; it does not change the protected `noob-chat` or `jangjoo` projects.
 
 ## Current implementation
-- Single-player realm setup, map, economy, building placement, troop training, taxation and diplomacy UI.
-- Floot-managed PostgreSQL persistence for room lobbies, membership, chat and personal saves.
+- Single-player realm setup, map, economy, building placement, troop training, taxation, diplomacy, abstract siege/capture and cloud saves.
+- Interactive three-floor castle interior with room selection, stair navigation and door controls.
+- Floot-managed PostgreSQL persistence for room lobbies, player/spectator membership, chat and personal saves.
 - Google OAuth account login and scoped Floot Realtime channels for room presence, live chat, and shared room state.
 - Authoritative multiplayer room engine: per-player kingdoms, resource costs, building placement, troop training, taxation, host-controlled day turns, and abstract fortification/siege resolution.
 - Pure rule tests for economy, movement, room setup, building, training, day turns and siege.
