@@ -2,7 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 export const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), title: z.string().trim().min(2).max(60), terrain: z.enum(["forest","desert","snow","highland"]), maxPlayers: z.number().int().min(2).max(8) }),
-  z.object({ action: z.literal("join"), roomId: z.string().regex(/^[A-Z0-9]{10,16}$/) }),
+  z.object({ action: z.literal("join"), roomId: z.string().regex(/^[A-Z0-9]{10,16}$/), role: z.enum(["player","spectator"]).optional() }),
   z.object({ action: z.literal("leave"), roomId: z.string().regex(/^[A-Z0-9]{10,16}$/) }),
   z.object({ action: z.literal("start"), roomId: z.string().regex(/^[A-Z0-9]{10,16}$/) }),
   z.object({ action: z.literal("saveState"), roomId: z.string().regex(/^[A-Z0-9]{10,16}$/), gameState: z.record(z.string(), z.unknown()) })
