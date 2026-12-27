@@ -55,7 +55,7 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
   const [tradeResource, setTradeResource] = useState<ResourceKey>("wood");
   const [tradeAmount, setTradeAmount] = useState(20);
   const [letterText, setLetterText] = useState("");
-  const [selectedTroops, setSelectedTroops] = useState<number[]>([]);
+  const [selectedTroops, setSelectedTroops] = useState<string[]>([]);
 
   const me = gameState.kingdoms.find((kingdom) => kingdom.userId === String(userId));
   const targets = gameState.kingdoms.filter((kingdom) => kingdom.id !== me?.id && kingdom.alive);
