@@ -113,7 +113,7 @@ export function RoomGame({ roomId, gameState, userId, isHost, isSpectator, onSta
         <span>
           {gameState.phase === "finished"
             ? "پیروز: " + (gameState.kingdoms.find((kingdom) => kingdom.alive)?.name || "نامشخص")
-            : "نسخهٔ زنده · " + gameState.revision}
+            : "نسخهٔ ۰.۱.۰ · همگام‌سازی " + gameState.revision}
         </span>
       </header>
 
