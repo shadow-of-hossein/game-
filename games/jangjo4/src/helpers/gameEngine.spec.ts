@@ -62,6 +62,19 @@ describe("multiplayer room engine",()=>{
   expect(read.letters[0].read).toBe(true);
   expect(()=>applyRoomCommand(sent,"11",{type:"markLetter",letterId:sent.letters[0].id},true)).toThrow();
  });
+ it("moves only the selected troop group when troop ids are supplied",()=>{
+  let game=state();
+  game=applyRoomCommand(game,"11",{type:"train",kind:"guard"},true);
+  game=applyRoomCommand(game,"11",{type:"train",kind:"guard"},true);
+  const [first,second]=game.kingdoms[0].troops;
+  const secondStart={x:second.x,y:second.y};
+  game=applyRoomCommand(game,"11",{type:"move",x:62,y:18,troopIds:[first.id]},true);
+  game=applyRoomCommand(game,"11",{type:"endDay"},true);
+  const troops=game.kingdoms[0].troops;
+  expect(troops.find(t=>t.id===second.id)?.x).toBe(secondStart.x);
+  expect(troops.find(t=>t.id===second.id)?.y).toBe(secondStart.y);
+  expect(troops.find(t=>t.id===first.id)?.x).not.toBe(secondStart.x);
+ });
  it("makes hunting lodges produce food and leather",()=>{
   const built=applyRoomCommand(state(),"11",{type:"build",kind:"hunt",x:26,y:23},true);
   const next=applyRoomCommand(built,"11",{type:"endDay"},true);
